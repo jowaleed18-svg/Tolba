@@ -437,7 +437,8 @@ var PRESETS={
   accurate:{label:"Accurate (strongest model for the workup)",quick:"claude-sonnet-5-5",default:"claude-opus-5-5",complex:"claude-opus-5-5"},
   balanced:{label:"Balanced (cheaper, image reading stays strongest)",quick:"claude-sonnet-5-5",default:"claude-sonnet-5-5",complex:"claude-opus-5-5"}
 };
-var cfg=function(){return{ak:LS.get("tt.ak",""),ek:LS.get("tt.ek",""),preset:LS.get("tt.preset","accurate")}};
+var VOICES={deepgram:"Deepgram: live text while you speak (free credit)",soniox:"Soniox: live text while you speak (very cheap)",elevenlabs:"ElevenLabs: text appears after Stop"};
+var cfg=function(){return{ak:LS.get("tt.ak",""),ek:LS.get("tt.ek",""),dk:LS.get("tt.dk",""),sk:LS.get("tt.sk",""),voice:LS.get("tt.voice","deepgram"),preset:LS.get("tt.preset","accurate")}};
 var err=function(code,message,text){var e={code:code,message:message};if(text)e.text=text;return e};
 
 /* ---------------- settings sheet ---------------- */
@@ -452,15 +453,19 @@ function openSetup(why){
   sheet.innerHTML='<div style="background:var(--card,#fff);color:var(--fg,#111);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px;max-height:90vh;overflow:auto">'
   +'<h3 style="margin:0 0 6px">Connections</h3><p id="ttWhy" style="margin:0 0 10px;color:#c62828;font-weight:600"></p>'
   +'<label style="display:block;margin:8px 0 2px">Anthropic API key (analysis)</label><input id="ttAk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
-  +'<label style="display:block;margin:10px 0 2px">ElevenLabs API key (voice)</label><input id="ttEk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
+  +'<label style="display:block;margin:10px 0 2px">Voice service</label><select id="ttVoice" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit"></select>'
+  +'<label style="display:block;margin:10px 0 2px">Deepgram API key</label><input id="ttDk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
+  +'<label style="display:block;margin:10px 0 2px">Soniox API key</label><input id="ttSk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
+  +'<label style="display:block;margin:10px 0 2px">ElevenLabs API key</label><input id="ttEk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Analysis model</label><select id="ttPre" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit"></select>'
-  +'<p style="font-size:12px;opacity:.75;margin:10px 0">Keys are stored on this phone only. The logbook is also stored on this phone only: clear your browser data and it is gone, so export the logbook PDF from time to time. Do not say the patient name or file number in dictation.</p>'
+  +'<p style="font-size:12px;opacity:.75;margin:10px 0">Keys are stored on this phone only. The logbook is also stored on this phone only: clear your browser data and it is gone, so export the logbook PDF from time to time. Your voice is sent to the voice service you choose. Do not say the patient name or file number in dictation.</p>'
   +'<div style="display:flex;gap:8px"><button id="ttSave" style="flex:1;padding:12px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-weight:600">Save</button><button id="ttClose" style="flex:1;padding:12px;border-radius:12px;border:1px solid #8886;background:transparent;color:inherit">Close</button></div></div>';
   document.body.appendChild(sheet);
   var sel=sheet.querySelector("#ttPre");Object.keys(PRESETS).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=PRESETS[k].label;sel.appendChild(o)});
-  sheet.querySelector("#ttAk").value=c.ak;sheet.querySelector("#ttEk").value=c.ek;sel.value=PRESETS[c.preset]?c.preset:"accurate";
+  var vs=sheet.querySelector("#ttVoice");Object.keys(VOICES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=VOICES[k];vs.appendChild(o)});vs.value=VOICES[c.voice]?c.voice:"deepgram";
+  sheet.querySelector("#ttAk").value=c.ak;sheet.querySelector("#ttEk").value=c.ek;sheet.querySelector("#ttDk").value=c.dk;sheet.querySelector("#ttSk").value=c.sk;sel.value=PRESETS[c.preset]?c.preset:"accurate";
   if(why)sheet.querySelector("#ttWhy").textContent=why;
-  sheet.querySelector("#ttSave").onclick=function(){LS.set("tt.ak",sheet.querySelector("#ttAk").value.trim());LS.set("tt.ek",sheet.querySelector("#ttEk").value.trim());LS.set("tt.preset",sel.value);sheet.style.display="none";sheet.querySelector("#ttWhy").textContent=""};
+  sheet.querySelector("#ttSave").onclick=function(){LS.set("tt.ak",sheet.querySelector("#ttAk").value.trim());LS.set("tt.ek",sheet.querySelector("#ttEk").value.trim());LS.set("tt.dk",sheet.querySelector("#ttDk").value.trim());LS.set("tt.sk",sheet.querySelector("#ttSk").value.trim());LS.set("tt.voice",vs.value);LS.set("tt.preset",sel.value);sheet.style.display="none";sheet.querySelector("#ttWhy").textContent=""};
   sheet.querySelector("#ttClose").onclick=function(){sheet.style.display="none"};
 }
 function addGear(){
@@ -562,8 +567,82 @@ function makeDictation(){
       note(m+" Your recording is kept for 10 minutes: tap Start to send it again.");
     }finally{clearTimeout(to)}
   }
+  var ws=null,liveFinal="",liveInterim="",liveEnded=true;
+  async function startStream(kind,key){
+    try{media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+    catch(e){throw err("not_granted","microphone blocked")}
+    var mime=pick();
+    try{rec=new MediaRecorder(media,mime?{mimeType:mime}:undefined)}catch(e){cleanup();throw err("unsupported","recorder")}
+    var name=kind==="deepgram"?"Deepgram":"Soniox";
+    var queue=[],isOpen=false,opened=false,done=false,fatal="";
+    liveFinal="";liveInterim="";liveEnded=false;
+    function shown(){return (liveFinal+(liveInterim?" "+liveInterim:"")).replace(/\s+/g," ").trim()}
+    function push(){partialCb({text:shown()})}
+    function finish(msg){
+      if(done)return;done=true;liveEnded=true;
+      try{ws&&ws.close()}catch(e){}ws=null;
+      cleanup();setState("idle",msg?"error":"stopped");
+      var t=(liveFinal+(liveInterim?" "+liveInterim:"")).replace(/\s+/g," ").trim();liveFinal="";liveInterim="";
+      if(t){finalCb({text:t});note(msg?msg+" Text so far is kept. Tap Start to continue.":"Done. Check the text, then tap Fill the form.")}
+      else note(msg||"No speech was recognised. Try again.");
+    }
+    function onMsg(ev){
+      var m;try{m=JSON.parse(ev.data)}catch(e){return}
+      if(kind==="deepgram"){
+        if(m.type==="Results"&&m.channel&&m.channel.alternatives&&m.channel.alternatives[0]){
+          var t=(m.channel.alternatives[0].transcript||"").trim();if(!t)return;
+          if(m.is_final){liveFinal=(liveFinal+" "+t).trim();liveInterim=""}else{liveInterim=t}
+          push();
+        }else if(m.type==="Error"||m.err_code){fatal="Deepgram error: "+(m.description||m.err_msg||m.message||"")}
+      }else{
+        if(m.error_code){fatal="Soniox error "+m.error_code+": "+(m.error_message||"");return}
+        if(m.tokens){var nf="";m.tokens.forEach(function(k){if(k.text==="<end>"||k.text==="<fin>")return;if(k.is_final)liveFinal+=k.text;else nf+=k.text});liveInterim=nf;push()}
+        if(m.finished){finish("")}
+      }
+    }
+    var url=kind==="deepgram"?"wss://api.deepgram.com/v1/listen?model=nova-3&language=multi&smart_format=true&interim_results=true&punctuate=true":"wss://stt-rt.soniox.com/transcribe-websocket";
+    try{ws=kind==="deepgram"?new WebSocket(url,["token",key]):new WebSocket(url)}catch(e){cleanup();throw err("network","websocket")}
+    ws.onopen=function(){
+      opened=true;
+      if(kind==="soniox")ws.send(JSON.stringify({api_key:key,model:"stt-rt-v5",audio_format:"auto",language_hints:["ar","en"],enable_language_identification:true}));
+      isOpen=true;queue.forEach(function(b){try{ws.send(b)}catch(e){}});queue=[];
+    };
+    ws.onmessage=onMsg;
+    ws.onerror=function(){};
+    ws.onclose=function(e){
+      if(done)return;
+      var why=fatal;
+      if(!why&&!opened)why="Could not connect to "+name+". Check the key and the internet.";
+      else if(!why&&(e.code===1008||e.code===4401||e.code===4403))why=name+" key refused.";
+      else if(!why&&rec&&rec.state!=="inactive")why="Connection to "+name+" dropped.";
+      try{if(rec&&rec.state!=="inactive")rec.stop()}catch(x){}
+      finish(why||"");
+    };
+    rec.ondataavailable=function(e){if(!e.data||!e.data.size)return;if(isOpen){try{ws.send(e.data)}catch(x){}}else queue.push(e.data)};
+    rec.onstop=function(){
+      if(done)return;
+      try{
+        if(ws&&ws.readyState===1){
+          if(kind==="deepgram")ws.send(JSON.stringify({type:"CloseStream"}));else ws.send(new ArrayBuffer(0));
+        }
+      }catch(x){}
+      note("Finishing…");cleanup();setState("idle","stopped");
+      setTimeout(function(){finish("")},kind==="deepgram"?2500:4000);
+    };
+    rec.start(250);t0=Date.now();
+    try{if(navigator.wakeLock)wake=await navigator.wakeLock.request("screen")}catch(e){}
+    note("Listening… text appears as you speak. Tap Stop when done.");
+    setState("listening");
+  }
   return{
     start:async function(){
+      var cc=cfg();
+      if(cc.voice==="deepgram"||cc.voice==="soniox"){
+        if(!liveEnded&&ws)return;
+        var kk=cc.voice==="deepgram"?cc.dk:cc.sk;
+        if(!kk){openSetup("Add your "+(cc.voice==="deepgram"?"Deepgram":"Soniox")+" API key to use the microphone.");note("Add the "+(cc.voice==="deepgram"?"Deepgram":"Soniox")+" key in the gear, then tap Start.");throw err("no_key","no key")}
+        return startStream(cc.voice,kk);
+      }
       if(pending&&Date.now()-pending.at<600000&&state==="idle"){var pp=pending;pending=null;transcribe(pp.blob,pp.secs);return}
       pending=null;
       if(!navigator.mediaDevices||!window.MediaRecorder)throw err("unsupported","no recorder");
