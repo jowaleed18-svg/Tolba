@@ -437,8 +437,8 @@ var PRESETS={
   accurate:{label:"Accurate (strongest model for the workup)",quick:"claude-sonnet-5-5",default:"claude-opus-5-5",complex:"claude-opus-5-5"},
   balanced:{label:"Balanced (cheaper, image reading stays strongest)",quick:"claude-sonnet-5-5",default:"claude-sonnet-5-5",complex:"claude-opus-5-5"}
 };
-var VOICES={deepgram:"Deepgram: live text while you speak (free credit)",soniox:"Soniox: live text while you speak (very cheap)",elevenlabs:"ElevenLabs: text appears after Stop"};
-var cfg=function(){return{ak:LS.get("tt.ak",""),ek:LS.get("tt.ek",""),dk:LS.get("tt.dk",""),sk:LS.get("tt.sk",""),voice:LS.get("tt.voice","deepgram"),preset:LS.get("tt.preset","accurate")}};
+var VOICES={speechmatics:"Speechmatics: Arabic + English medical model, live text",deepgram:"Deepgram: live text while you speak (free credit)",soniox:"Soniox: live text while you speak (very cheap)",elevenlabs:"ElevenLabs: text appears after Stop"};
+var cfg=function(){return{ak:LS.get("tt.ak",""),ek:LS.get("tt.ek",""),dk:LS.get("tt.dk",""),sk:LS.get("tt.sk",""),mk:LS.get("tt.mk",""),voice:LS.get("tt.voice","speechmatics"),preset:LS.get("tt.preset","accurate")}};
 var err=function(code,message,text){var e={code:code,message:message};if(text)e.text=text;return e};
 
 /* ---------------- settings sheet ---------------- */
@@ -454,6 +454,7 @@ function openSetup(why){
   +'<h3 style="margin:0 0 6px">Connections</h3><p id="ttWhy" style="margin:0 0 10px;color:#c62828;font-weight:600"></p>'
   +'<label style="display:block;margin:8px 0 2px">Anthropic API key (analysis)</label><input id="ttAk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Voice service</label><select id="ttVoice" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit"></select>'
+  +'<label style="display:block;margin:10px 0 2px">Speechmatics API key</label><input id="ttMk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Deepgram API key</label><input id="ttDk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Soniox API key</label><input id="ttSk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">ElevenLabs API key</label><input id="ttEk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
@@ -462,10 +463,10 @@ function openSetup(why){
   +'<div style="display:flex;gap:8px"><button id="ttSave" style="flex:1;padding:12px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-weight:600">Save</button><button id="ttClose" style="flex:1;padding:12px;border-radius:12px;border:1px solid #8886;background:transparent;color:inherit">Close</button></div></div>';
   document.body.appendChild(sheet);
   var sel=sheet.querySelector("#ttPre");Object.keys(PRESETS).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=PRESETS[k].label;sel.appendChild(o)});
-  var vs=sheet.querySelector("#ttVoice");Object.keys(VOICES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=VOICES[k];vs.appendChild(o)});vs.value=VOICES[c.voice]?c.voice:"deepgram";
-  sheet.querySelector("#ttAk").value=c.ak;sheet.querySelector("#ttEk").value=c.ek;sheet.querySelector("#ttDk").value=c.dk;sheet.querySelector("#ttSk").value=c.sk;sel.value=PRESETS[c.preset]?c.preset:"accurate";
+  var vs=sheet.querySelector("#ttVoice");Object.keys(VOICES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=VOICES[k];vs.appendChild(o)});vs.value=VOICES[c.voice]?c.voice:"speechmatics";
+  sheet.querySelector("#ttAk").value=c.ak;sheet.querySelector("#ttEk").value=c.ek;sheet.querySelector("#ttDk").value=c.dk;sheet.querySelector("#ttMk").value=c.mk;sheet.querySelector("#ttSk").value=c.sk;sel.value=PRESETS[c.preset]?c.preset:"accurate";
   if(why)sheet.querySelector("#ttWhy").textContent=why;
-  sheet.querySelector("#ttSave").onclick=function(){LS.set("tt.ak",sheet.querySelector("#ttAk").value.trim());LS.set("tt.ek",sheet.querySelector("#ttEk").value.trim());LS.set("tt.dk",sheet.querySelector("#ttDk").value.trim());LS.set("tt.sk",sheet.querySelector("#ttSk").value.trim());LS.set("tt.voice",vs.value);LS.set("tt.preset",sel.value);sheet.style.display="none";sheet.querySelector("#ttWhy").textContent=""};
+  sheet.querySelector("#ttSave").onclick=function(){LS.set("tt.ak",sheet.querySelector("#ttAk").value.trim());LS.set("tt.ek",sheet.querySelector("#ttEk").value.trim());LS.set("tt.dk",sheet.querySelector("#ttDk").value.trim());LS.set("tt.mk",sheet.querySelector("#ttMk").value.trim());LS.set("tt.sk",sheet.querySelector("#ttSk").value.trim());LS.set("tt.voice",vs.value);LS.set("tt.preset",sel.value);sheet.style.display="none";sheet.querySelector("#ttWhy").textContent=""};
   sheet.querySelector("#ttClose").onclick=function(){sheet.style.display="none"};
 }
 function addGear(){
@@ -568,6 +569,95 @@ function makeDictation(){
     }finally{clearTimeout(to)}
   }
   var ws=null,liveFinal="",liveInterim="",liveEnded=true;
+
+  /* ---- Speechmatics: Arabic + English bilingual pack, raw PCM over WebSocket ---- */
+  var smCtx=null,smNode=null,smSrc=null,smActive=false,smStopFn=null;
+  function smAudioOff(){try{if(smNode){smNode.onaudioprocess=null;smNode.disconnect()}}catch(e){}try{smSrc&&smSrc.disconnect()}catch(e){}try{smCtx&&smCtx.close()}catch(e){}smNode=smSrc=smCtx=null;cleanup()}
+  function smDown(f,inRate){
+    var ratio=inRate/16000,n=Math.floor(f.length/ratio),out=new Int16Array(n);
+    for(var i=0;i<n;i++){var pos=i*ratio,i0=Math.floor(pos),i1=Math.min(i0+1,f.length-1),fr=pos-i0;var v=f[i0]*(1-fr)+f[i1]*fr;v=Math.max(-1,Math.min(1,v));out[i]=v<0?v*32768:v*32767}
+    return out;
+  }
+  function smJoin(a,b){if(!a)return b.replace(/^\s+/,"");if(!b)return a;return /\s$/.test(a)||/^[\s.,;:!?،؟)]/.test(b)?a+b:a+" "+b}
+  async function startSpeechmatics(key){
+    try{media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+    catch(e){throw err("not_granted","microphone blocked")}
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC){cleanup();throw err("unsupported","audio")}
+    liveFinal="";liveInterim="";liveEnded=false;
+    var jwt="",queue=[],isReady=false,done=false,seq=0,ai=0,stopping=false,fatal="",opened=false,sock=null;
+    var attempts=[{model:"enhanced",domain:"medical"},{model:"enhanced"},{}];
+    function shown(){return (liveFinal+(liveInterim?" "+liveInterim:"")).replace(/\s+/g," ").trim()}
+    function push(){partialCb({text:shown()})}
+    function finish(msg){
+      if(done)return;done=true;liveEnded=true;smActive=false;smStopFn=null;
+      try{sock&&sock.close()}catch(e){}ws=null;smAudioOff();setState("idle",msg?"error":"stopped");
+      var t=shown();liveFinal="";liveInterim="";
+      if(t){finalCb({text:t});note(msg?msg+" Text so far is kept. Tap Start to continue.":"Done. Check the text, then tap Fill the form.")}
+      else note(msg||"No speech was recognised. Try again.");
+    }
+    note("Connecting to Speechmatics…");
+    try{
+      var r=await fetch("https://mp.speechmatics.com/v1/api_keys?type=rt",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({ttl:3600})});
+      if(r.status===401||r.status===403){smAudioOff();liveEnded=true;note("Speechmatics key refused. Check it in the gear.");throw err("bad_key","key")}
+      if(!r.ok){var d="";try{d=(await r.text()).slice(0,120)}catch(x){}smAudioOff();liveEnded=true;note("Speechmatics error "+r.status+". "+d);throw err("api_"+r.status,d)}
+      var jj=await r.json();jwt=jj.key_value||"";
+      if(!jwt){smAudioOff();liveEnded=true;note("Speechmatics did not return a session key.");throw err("api_error","no key")}
+    }catch(e){
+      if(e&&e.code)throw e;
+      jwt=key; /* the browser could not reach the key service: try the key directly */
+    }
+    function flush(){while(queue.length&&sock&&sock.readyState===1&&isReady){try{sock.send(queue.shift().buffer);seq++}catch(e){break}}}
+    function connect(){
+      var tc=Object.assign({language:"ar_en",enable_partials:true,max_delay:1.5},attempts[ai]);
+      try{sock=new WebSocket("wss://eu.rt.speechmatics.com/v2?jwt="+encodeURIComponent(jwt))}catch(e){finish("Could not open Speechmatics.");return}
+      var me=sock;ws=me;isReady=false;opened=false;
+      me.onopen=function(){opened=true;me.send(JSON.stringify({message:"StartRecognition",audio_format:{type:"raw",encoding:"pcm_s16le",sample_rate:16000},transcription_config:tc}))};
+      me.onmessage=function(ev){
+        if(typeof ev.data!=="string"||me!==sock)return;var m;try{m=JSON.parse(ev.data)}catch(e){return}
+        var msg=m.message;
+        if(msg==="RecognitionStarted"){isReady=true;seq=0;flush();note(stopping?"Finishing…":"Listening… text appears as you speak. Tap Stop when done.")}
+        else if(msg==="AddPartialTranscript"){liveInterim=((m.metadata&&m.metadata.transcript)||"").trim();push()}
+        else if(msg==="AddTranscript"){var t=(m.metadata&&m.metadata.transcript)||"";if(t.trim())liveFinal=smJoin(liveFinal,t);liveInterim="";push()}
+        else if(msg==="EndOfTranscript"){finish("")}
+        else if(msg==="Error"){
+          if(!isReady&&ai<attempts.length-1){ai++;try{me.onclose=null;me.close()}catch(e){}connect()}
+          else{fatal="Speechmatics error: "+(m.reason||m.type||"")}
+        }
+      };
+      me.onerror=function(){};
+      me.onclose=function(e){
+        if(me!==sock||done)return;
+        var why=fatal;
+        if(!why&&!opened)why="Could not connect to Speechmatics. Check the key and the internet.";
+        else if(!why&&!stopping)why="Connection to Speechmatics dropped.";
+        finish(why||"");
+      };
+    }
+    smCtx=new AC();try{smCtx.resume&&smCtx.resume()}catch(e){}
+    smSrc=smCtx.createMediaStreamSource(media);
+    smNode=smCtx.createScriptProcessor(4096,1,1);
+    var inRate=smCtx.sampleRate;
+    smNode.onaudioprocess=function(e){
+      if(stopping||done)return;
+      var pcm=smDown(e.inputBuffer.getChannelData(0),inRate);
+      if(isReady&&sock&&sock.readyState===1){try{sock.send(pcm.buffer);seq++}catch(x){}}
+      else{queue.push(pcm);if(queue.length>1500)queue.shift()}
+    };
+    smSrc.connect(smNode);smNode.connect(smCtx.destination);
+    smActive=true;t0=Date.now();
+    smStopFn=function(){
+      if(stopping)return;stopping=true;
+      try{if(smNode){smNode.onaudioprocess=null}}catch(e){}
+      flush();
+      note("Finishing…");setState("idle","stopped");
+      try{if(sock&&sock.readyState===1&&isReady)sock.send(JSON.stringify({message:"EndOfStream",last_seq_no:seq}))}catch(e){}
+      setTimeout(function(){finish("")},6000);
+    };
+    try{if(navigator.wakeLock)wake=await navigator.wakeLock.request("screen")}catch(e){}
+    connect();
+    setState("listening");
+  }
   async function startStream(kind,key){
     try{media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
     catch(e){throw err("not_granted","microphone blocked")}
@@ -637,6 +727,11 @@ function makeDictation(){
   return{
     start:async function(){
       var cc=cfg();
+      if(cc.voice==="speechmatics"){
+        if(!liveEnded&&(ws||smActive))return;
+        if(!cc.mk){openSetup("Add your Speechmatics API key to use the microphone.");note("Add the Speechmatics key in the gear, then tap Start.");throw err("no_key","no key")}
+        return startSpeechmatics(cc.mk);
+      }
       if(cc.voice==="deepgram"||cc.voice==="soniox"){
         if(!liveEnded&&ws)return;
         var kk=cc.voice==="deepgram"?cc.dk:cc.sk;
@@ -662,7 +757,7 @@ function makeDictation(){
       note("Recording… speak normally, Arabic and English together. Tap Stop when done.");
       setState("listening");
     },
-    stop:async function(){if(rec&&rec.state!=="inactive")rec.stop()},
+    stop:async function(){if(smActive&&smStopFn){smStopFn();return}if(rec&&rec.state!=="inactive")rec.stop()},
     onPartial:function(f){partialCb=f},onFinal:function(f){finalCb=f},onState:function(f){stateCb=f},
     retry:function(){if(pending)transcribe(pending.blob,pending.secs)}
   };
