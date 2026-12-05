@@ -799,7 +799,14 @@ function makeDictation(){
     var c=cfg();
     if(!SRC&&!c.gk){openSetup("This browser has no live text. Add a Gemini key to transcribe after Stop.");note("No live text here. Add the Gemini key in the gear, then tap Start.");throw err("no_key","no engine")}
     try{media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}})}
-    catch(e){throw err("not_granted","microphone blocked")}
+    catch(e1){
+      try{media=await navigator.mediaDevices.getUserMedia({audio:true})}
+      catch(e){
+        var nm=(e&&e.name)||"error";
+        if(nm==="NotAllowedError"||nm==="SecurityError"){note("The browser blocked the microphone for this site. In Chrome tap the lock icon next to the address, then Permissions, then Microphone: Allow. Then reload.");throw err("mic_error","blocked "+nm)}
+        note("Could not open the microphone ("+nm+"). Close other apps using the mic, then tap Start again.");throw err("mic_error",nm);
+      }
+    }
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC){cleanup();throw err("unsupported","audio")}
     var P=ph={want:true,ended:false,stopping:false,blocks:[],committed:"",interim:"",restarts:0,netErrs:0,live:!!SRC,rec:null,timer:null,startAt:0,lastEnd:0,ctx:null,node:null,src:null};
