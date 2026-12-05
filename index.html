@@ -747,15 +747,17 @@ function makeDictation(){
   }
   var GPROMPT="This is a recording of a clinical consultation in an Egyptian emergency department; the speakers mix Egyptian Arabic with English medical terms. Write a clean, accurate transcript. Arabic in Arabic script, English terms in English letters, no translation. Keep drug names, doses, decimals, units, negations and speaker turns exact. Rules that override style: keep every negation exactly as spoken (مافيش / مش / no / denies / not) - never drop, merge or invert one; write numbers exactly as spoken and never convert a unit or a decimal point; never normalise a number to a likely value. If a word, number or unit is unclear write it as ⟦best reading?⟧ and leave the rest untouched. Do not invent anything that was not said. Output only the transcript.";
   function gErr(code,msg){var e=new Error(msg||"");e.code=code;return e}
+  var gVar=[{thinkingConfig:{thinkingBudget:0}},{thinkingConfig:{thinkingLevel:"minimal"}},{}],gTi=0;
   async function gcall(key,model,b64,secs,part,prev){
     var text=GPROMPT+(part?" This is part "+part+" of a longer recording."+(prev?" The previous part ended with: \""+prev.slice(-300)+"\". Do not repeat it.":""):"");
-    var body={contents:[{role:"user",parts:[{text:text},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:{temperature:0}};
     var base=Math.max(180000,(12+3*secs)*1000),attempt=0;
     for(;;){
+      var body={contents:[{role:"user",parts:[{text:text},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:Object.assign({temperature:0},gVar[gTi])};
       var ctl=new AbortController(),timedOut=false,to=setTimeout(function(){timedOut=true;ctl.abort()},Math.round(base*Math.pow(1.8,attempt)));
       try{
         var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",signal:ctl.signal,headers:{"content-type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
         var j={};try{j=await r.json()}catch(x){}
+        if(!r.ok&&r.status===400&&gTi<gVar.length-1&&/think/i.test((j.error&&j.error.message)||"")){gTi++;throw gErr("RETHINK","")}
         if(!r.ok){var e=gErr((r.status===429||r.status>=500)?"API_TMP":"API","Gemini: "+((j.error&&j.error.message)||("error "+r.status)));e.status=r.status;throw e}
         var out="",c=j.candidates&&j.candidates[0],ps=(c&&c.content&&c.content.parts)||[];
         for(var i=0;i<ps.length;i++)if(ps[i].text)out+=ps[i].text;
@@ -763,6 +765,7 @@ function makeDictation(){
         return out;
       }catch(e){
         var er=e;
+        if(er&&er.code==="RETHINK")continue;
         if(timedOut)er=gErr("TIMEOUT","");
         else if(!er||!er.code)er=gErr(er&&er.name==="AbortError"?"CANCEL":"NET","");
         var retry=(er.code==="TIMEOUT"||er.code==="NET"||er.code==="API_TMP")&&attempt<1;
@@ -794,6 +797,12 @@ function makeDictation(){
   }
   function noteBtn(label,fn){var n=document.getElementById("qcMicNote");if(!n)return;var b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="margin:4px 6px 0 0;padding:6px 10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit";b.onclick=fn;n.appendChild(document.createElement("br"));n.appendChild(b)}
   function phCleanup(P){try{if(P.node){P.node.onaudioprocess=null;P.node.disconnect()}}catch(e){}try{P.src&&P.src.disconnect()}catch(e){}try{P.ctx&&P.ctx.close()}catch(e){}cleanup()}
+  function phCut(P){
+    var bl=P.cur,n=P.curN;P.cur=[];P.curN=0;P.quiet=0;
+    if(!bl.length||n<2400)return;
+    var idx=P.chunks.length+1;
+    P.chunks.push(gcall(P.gk,P.gm,wavB64(bl),n/16000,String(idx)+" (in order)","").then(function(t){return{ok:true,t:t}},function(e){return{ok:false,e:e}}));
+  }
   async function startPhone(){
     if(ph&&!ph.ended)return;
     var c=cfg();
@@ -809,11 +818,19 @@ function makeDictation(){
     }
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC){cleanup();throw err("unsupported","audio")}
-    var P=ph={want:true,ended:false,stopping:false,blocks:[],committed:"",interim:"",restarts:0,netErrs:0,live:!!SRC,rec:null,timer:null,startAt:0,lastEnd:0,ctx:null,node:null,src:null};
+    var P=ph={want:true,ended:false,stopping:false,blocks:[],cur:[],curN:0,quiet:0,chunks:[],gk:c.gk,gm:c.gm,committed:"",interim:"",restarts:0,netErrs:0,live:!!SRC,rec:null,timer:null,startAt:0,lastEnd:0,ctx:null,node:null,src:null};
     try{
       P.ctx=new AC();P.src=P.ctx.createMediaStreamSource(media);P.node=P.ctx.createScriptProcessor(4096,1,1);
       var rate=P.ctx.sampleRate;
-      P.node.onaudioprocess=function(e){if(P.stopping)return;P.blocks.push(smDown(new Float32Array(e.inputBuffer.getChannelData(0)),rate))};
+      var CK=window.__ttChunk||{min:6,force:20};
+      P.node.onaudioprocess=function(e){
+        if(P.stopping)return;
+        var f=new Float32Array(e.inputBuffer.getChannelData(0)),d=smDown(f,rate);
+        P.blocks.push(d);P.cur.push(d);P.curN+=d.length;
+        var sq=0;for(var k=0;k<f.length;k+=4)sq+=f[k]*f[k];
+        if(Math.sqrt(sq/(f.length/4))<0.012)P.quiet+=f.length/rate;else P.quiet=0;
+        if(P.gk&&((P.curN>=CK.min*16000&&P.quiet>=0.4)||P.curN>=CK.force*16000))phCut(P);
+      };
       var z=P.ctx.createGain();z.gain.value=0;P.src.connect(P.node);P.node.connect(z);z.connect(P.ctx.destination);
     }catch(e){phCleanup(P);P.ended=true;throw err("unsupported","audio")}
     function shown(){
@@ -876,6 +893,26 @@ function makeDictation(){
     if(!c.gk){
       if(live){finalCb({text:live});note("Done: live text only, no accuracy pass. Check it carefully, then tap Fill the form.")}
       else note("No live text was captured. Add the Gemini key in the gear to transcribe recordings.");
+      return;
+    }
+    try{P.cur.length&&phCut(P)}catch(e){}
+    if(P.chunks.length&&P.gk===c.gk){
+      note("Finishing the accurate text…");
+      var rs=await Promise.all(P.chunks);
+      if(rs.every(function(x){return x.ok})){
+        var tx=rs.map(function(x){return x.t}).join(" ");
+        finalCb({text:tx});
+        note("Done. Accurate text from "+c.gm+". Check unclear parts marked \u27E6 \u27E7, then tap Fill the form.");
+        if(live)noteBtn("Use the live version instead",function(){finalCb({text:live});note("Live version restored. Check it carefully.")});
+        return;
+      }
+    }
+    var bad=null;
+    if(P.chunks.length){var rs2=await Promise.all(P.chunks);for(var q=0;q<rs2.length;q++)if(!rs2[q].ok&&rs2[q].e&&(rs2[q].e.status===400||rs2[q].e.status===401||rs2[q].e.status===403)){bad=rs2[q].e;break}}
+    if(bad){
+      if(live)finalCb({text:live});
+      note(gMsg(bad)+(live?" The live text is shown instead; it is less accurate. ":" No text yet. ")+"The recording stays in memory until you leave this page.");
+      noteBtn("Retry accurate pass",function(){runRefine(cfg())});
       return;
     }
     await runRefine(c);
