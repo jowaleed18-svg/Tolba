@@ -437,8 +437,8 @@ var PRESETS={
   accurate:{label:"Accurate (strongest model for the workup)",quick:"claude-sonnet-5-5",default:"claude-opus-5-5",complex:"claude-opus-5-5"},
   balanced:{label:"Balanced (cheaper, image reading stays strongest)",quick:"claude-sonnet-5-5",default:"claude-sonnet-5-5",complex:"claude-opus-5-5"}
 };
-var VOICES={speechmatics:"Speechmatics: Arabic + English medical model, live text",deepgram:"Deepgram: live text while you speak (free credit)",soniox:"Soniox: live text while you speak (very cheap)",elevenlabs:"ElevenLabs: text appears after Stop"};
-var cfg=function(){return{ak:LS.get("tt.ak",""),ek:LS.get("tt.ek",""),dk:LS.get("tt.dk",""),sk:LS.get("tt.sk",""),mk:LS.get("tt.mk",""),voice:LS.get("tt.voice","speechmatics"),preset:LS.get("tt.preset","accurate")}};
+var VOICES={phone:"Phone live text (free) + Gemini accuracy pass",speechmatics:"Speechmatics: Arabic + English medical model, live text",deepgram:"Deepgram: live text while you speak (free credit)",soniox:"Soniox: live text while you speak (very cheap)",elevenlabs:"ElevenLabs: text appears after Stop"};
+var cfg=function(){return{ak:LS.get("tt.ak",""),ek:LS.get("tt.ek",""),dk:LS.get("tt.dk",""),sk:LS.get("tt.sk",""),mk:LS.get("tt.mk",""),gk:LS.get("tt.gk",""),gm:LS.get("tt.gm","gemini-flash-latest"),voice:LS.get("tt.voice","phone"),preset:LS.get("tt.preset","accurate")}};
 var err=function(code,message,text){var e={code:code,message:message};if(text)e.text=text;return e};
 
 /* ---------------- settings sheet ---------------- */
@@ -454,6 +454,8 @@ function openSetup(why){
   +'<h3 style="margin:0 0 6px">Connections</h3><p id="ttWhy" style="margin:0 0 10px;color:#c62828;font-weight:600"></p>'
   +'<label style="display:block;margin:8px 0 2px">Anthropic API key (analysis)</label><input id="ttAk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Voice service</label><select id="ttVoice" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit"></select>'
+  +'<label style="display:block;margin:10px 0 2px">Gemini API key (accuracy pass after Stop, optional)</label><input id="ttGk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
+  +'<label style="display:block;margin:10px 0 2px">Gemini model</label><input id="ttGm" type="text" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Speechmatics API key</label><input id="ttMk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Deepgram API key</label><input id="ttDk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Soniox API key</label><input id="ttSk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
@@ -463,10 +465,10 @@ function openSetup(why){
   +'<div style="display:flex;gap:8px"><button id="ttSave" style="flex:1;padding:12px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-weight:600">Save</button><button id="ttClose" style="flex:1;padding:12px;border-radius:12px;border:1px solid #8886;background:transparent;color:inherit">Close</button></div></div>';
   document.body.appendChild(sheet);
   var sel=sheet.querySelector("#ttPre");Object.keys(PRESETS).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=PRESETS[k].label;sel.appendChild(o)});
-  var vs=sheet.querySelector("#ttVoice");Object.keys(VOICES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=VOICES[k];vs.appendChild(o)});vs.value=VOICES[c.voice]?c.voice:"speechmatics";
-  sheet.querySelector("#ttAk").value=c.ak;sheet.querySelector("#ttEk").value=c.ek;sheet.querySelector("#ttDk").value=c.dk;sheet.querySelector("#ttMk").value=c.mk;sheet.querySelector("#ttSk").value=c.sk;sel.value=PRESETS[c.preset]?c.preset:"accurate";
+  var vs=sheet.querySelector("#ttVoice");Object.keys(VOICES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=VOICES[k];vs.appendChild(o)});vs.value=VOICES[c.voice]?c.voice:"phone";
+  sheet.querySelector("#ttGk").value=c.gk;sheet.querySelector("#ttGm").value=c.gm;sheet.querySelector("#ttAk").value=c.ak;sheet.querySelector("#ttEk").value=c.ek;sheet.querySelector("#ttDk").value=c.dk;sheet.querySelector("#ttMk").value=c.mk;sheet.querySelector("#ttSk").value=c.sk;sel.value=PRESETS[c.preset]?c.preset:"accurate";
   if(why)sheet.querySelector("#ttWhy").textContent=why;
-  sheet.querySelector("#ttSave").onclick=function(){LS.set("tt.ak",sheet.querySelector("#ttAk").value.trim());LS.set("tt.ek",sheet.querySelector("#ttEk").value.trim());LS.set("tt.dk",sheet.querySelector("#ttDk").value.trim());LS.set("tt.mk",sheet.querySelector("#ttMk").value.trim());LS.set("tt.sk",sheet.querySelector("#ttSk").value.trim());LS.set("tt.voice",vs.value);LS.set("tt.preset",sel.value);sheet.style.display="none";sheet.querySelector("#ttWhy").textContent=""};
+  sheet.querySelector("#ttSave").onclick=function(){LS.set("tt.ak",sheet.querySelector("#ttAk").value.trim());LS.set("tt.ek",sheet.querySelector("#ttEk").value.trim());LS.set("tt.dk",sheet.querySelector("#ttDk").value.trim());LS.set("tt.mk",sheet.querySelector("#ttMk").value.trim());LS.set("tt.sk",sheet.querySelector("#ttSk").value.trim());LS.set("tt.gk",sheet.querySelector("#ttGk").value.trim());LS.set("tt.gm",sheet.querySelector("#ttGm").value.trim()||"gemini-flash-latest");LS.set("tt.voice",vs.value);LS.set("tt.preset",sel.value);sheet.style.display="none";sheet.querySelector("#ttWhy").textContent=""};
   sheet.querySelector("#ttClose").onclick=function(){sheet.style.display="none"};
 }
 function addGear(){
@@ -585,7 +587,7 @@ function makeDictation(){
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC){cleanup();throw err("unsupported","audio")}
     liveFinal="";liveInterim="";liveEnded=false;
-    var jwt="",queue=[],isReady=false,done=false,seq=0,ai=0,stopping=false,fatal="",opened=false,sock=null;
+    var jwt="",tempOk=false,queue=[],isReady=false,done=false,seq=0,ai=0,stopping=false,fatal="",opened=false,sock=null;
     var attempts=[{model:"enhanced",domain:"medical"},{model:"enhanced"},{}];
     function shown(){return (liveFinal+(liveInterim?" "+liveInterim:"")).replace(/\s+/g," ").trim()}
     function push(){partialCb({text:shown()})}
@@ -601,11 +603,11 @@ function makeDictation(){
       var r=await fetch("https://mp.speechmatics.com/v1/api_keys?type=rt",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({ttl:3600})});
       if(r.status===401||r.status===403){smAudioOff();liveEnded=true;note("Speechmatics key refused. Check it in the gear.");throw err("bad_key","key")}
       if(!r.ok){var d="";try{d=(await r.text()).slice(0,120)}catch(x){}smAudioOff();liveEnded=true;note("Speechmatics error "+r.status+". "+d);throw err("api_"+r.status,d)}
-      var jj=await r.json();jwt=jj.key_value||"";
+      var jj=await r.json();jwt=jj.key_value||"";tempOk=!!jwt;
       if(!jwt){smAudioOff();liveEnded=true;note("Speechmatics did not return a session key.");throw err("api_error","no key")}
     }catch(e){
       if(e&&e.code)throw e;
-      jwt=key; /* the browser could not reach the key service: try the key directly */
+      jwt=key;tempOk=false; /* the browser could not reach the key service: try the key directly */
     }
     function flush(){while(queue.length&&sock&&sock.readyState===1&&isReady){try{sock.send(queue.shift().buffer);seq++}catch(e){break}}}
     function connect(){
@@ -622,7 +624,7 @@ function makeDictation(){
         else if(msg==="EndOfTranscript"){finish("")}
         else if(msg==="Error"){
           if(!isReady&&ai<attempts.length-1){ai++;try{me.onclose=null;me.close()}catch(e){}connect()}
-          else{fatal="Speechmatics error: "+(m.reason||m.type||"")}
+          else{fatal="Speechmatics error: "+(m.reason||m.type||"")+(tempOk?" [session key ok]":" [session key request blocked by the browser]")}
         }
       };
       me.onerror=function(){};
@@ -724,9 +726,170 @@ function makeDictation(){
     note("Listening… text appears as you speak. Tap Stop when done.");
     setState("listening");
   }
+
+  /* ---- Phone: live words from the phone's recogniser (free) + recorded audio for an accurate Gemini pass ---- */
+  var SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var ph=null,phLast=null;
+  function overlapAppend(base,add){
+    var a=(base||"").replace(/\s+$/,""),b=(add||"").replace(/^\s+/,"").replace(/\s+$/,"");
+    if(!b)return a;if(!a)return b;if(a===b||a.endsWith(b))return a;if(b.indexOf(a)===0)return b;
+    var mx=Math.min(a.length,b.length);for(var n=mx;n>=4;n--){if(a.slice(a.length-n)===b.slice(0,n))return a+" "+b.slice(n)}
+    return a+" "+b;
+  }
+  function wavB64(blocks){
+    var len=0,i;for(i=0;i<blocks.length;i++)len+=blocks[i].length;
+    var buf=new ArrayBuffer(44+len*2),v=new DataView(buf);
+    function w(o,t){for(var k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))}
+    w(0,"RIFF");v.setUint32(4,36+len*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,len*2,true);
+    var off=44;for(i=0;i<blocks.length;i++){var bl=blocks[i];for(var j=0;j<bl.length;j++){v.setInt16(off,bl[j],true);off+=2}}
+    var u=new Uint8Array(buf),s="",CH=0x8000;for(i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));
+    return btoa(s);
+  }
+  var GPROMPT="This is a recording of a clinical consultation in an Egyptian emergency department; the speakers mix Egyptian Arabic with English medical terms. Write a clean, accurate transcript. Arabic in Arabic script, English terms in English letters, no translation. Keep drug names, doses, decimals, units, negations and speaker turns exact. Rules that override style: keep every negation exactly as spoken (مافيش / مش / no / denies / not) - never drop, merge or invert one; write numbers exactly as spoken and never convert a unit or a decimal point; never normalise a number to a likely value. If a word, number or unit is unclear write it as ⟦best reading?⟧ and leave the rest untouched. Do not invent anything that was not said. Output only the transcript.";
+  function gErr(code,msg){var e=new Error(msg||"");e.code=code;return e}
+  async function gcall(key,model,b64,secs,part,prev){
+    var text=GPROMPT+(part?" This is part "+part+" of a longer recording."+(prev?" The previous part ended with: \""+prev.slice(-300)+"\". Do not repeat it.":""):"");
+    var body={contents:[{role:"user",parts:[{text:text},{inline_data:{mime_type:"audio/wav",data:b64}}]}],generationConfig:{temperature:0}};
+    var base=Math.max(180000,(12+3*secs)*1000),attempt=0;
+    for(;;){
+      var ctl=new AbortController(),timedOut=false,to=setTimeout(function(){timedOut=true;ctl.abort()},Math.round(base*Math.pow(1.8,attempt)));
+      try{
+        var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",signal:ctl.signal,headers:{"content-type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+        var j={};try{j=await r.json()}catch(x){}
+        if(!r.ok){var e=gErr((r.status===429||r.status>=500)?"API_TMP":"API","Gemini: "+((j.error&&j.error.message)||("error "+r.status)));e.status=r.status;throw e}
+        var out="",c=j.candidates&&j.candidates[0],ps=(c&&c.content&&c.content.parts)||[];
+        for(var i=0;i<ps.length;i++)if(ps[i].text)out+=ps[i].text;
+        out=out.trim();if(!out)throw gErr("EMPTY","Gemini returned no text");
+        return out;
+      }catch(e){
+        var er=e;
+        if(timedOut)er=gErr("TIMEOUT","");
+        else if(!er||!er.code)er=gErr(er&&er.name==="AbortError"?"CANCEL":"NET","");
+        var retry=(er.code==="TIMEOUT"||er.code==="NET"||er.code==="API_TMP")&&attempt<1;
+        if(!retry)throw er;
+        attempt++;await new Promise(function(r2){setTimeout(r2,600*attempt)});
+      }finally{clearTimeout(to)}
+    }
+  }
+  function gMsg(e){
+    if(!e)return"The accurate pass failed.";
+    if(e.code==="TIMEOUT")return"The accurate pass took too long.";
+    if(e.code==="NET")return"The connection dropped during the accurate pass.";
+    if(e.code==="CANCEL")return"The accurate pass was cancelled.";
+    if(e.status===400||e.status===403||e.status===404)return(e.message||"Gemini refused the request")+" Check the Gemini key and model name in the gear.";
+    return e.message||"The accurate pass failed.";
+  }
+  async function refine(blocks,c){
+    var tot=0,i;for(i=0;i<blocks.length;i++)tot+=blocks[i].length;
+    var secs=tot/16000,per=150*16000,pieces=[],cur=[],n=0;
+    for(i=0;i<blocks.length;i++){cur.push(blocks[i]);n+=blocks[i].length;if(n>=per){pieces.push({b:cur,n:n});cur=[];n=0}}
+    if(n>0)pieces.push({b:cur,n:n});
+    var out="";
+    for(i=0;i<pieces.length;i++){
+      note("Accurate pass"+(pieces.length>1?" "+(i+1)+"/"+pieces.length:"")+"… (about "+Math.max(5,Math.round(secs/8))+" s)");
+      var t=await gcall(c.gk,c.gm,wavB64(pieces[i].b),pieces[i].n/16000,pieces.length>1?(i+1)+" of "+pieces.length:"",out);
+      out=out?out+" "+t:t;
+    }
+    return out;
+  }
+  function noteBtn(label,fn){var n=document.getElementById("qcMicNote");if(!n)return;var b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="margin:4px 6px 0 0;padding:6px 10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit";b.onclick=fn;n.appendChild(document.createElement("br"));n.appendChild(b)}
+  function phCleanup(P){try{if(P.node){P.node.onaudioprocess=null;P.node.disconnect()}}catch(e){}try{P.src&&P.src.disconnect()}catch(e){}try{P.ctx&&P.ctx.close()}catch(e){}cleanup()}
+  async function startPhone(){
+    if(ph&&!ph.ended)return;
+    var c=cfg();
+    if(!SRC&&!c.gk){openSetup("This browser has no live text. Add a Gemini key to transcribe after Stop.");note("No live text here. Add the Gemini key in the gear, then tap Start.");throw err("no_key","no engine")}
+    try{media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}})}
+    catch(e){throw err("not_granted","microphone blocked")}
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC){cleanup();throw err("unsupported","audio")}
+    var P=ph={want:true,ended:false,stopping:false,blocks:[],committed:"",interim:"",restarts:0,netErrs:0,live:!!SRC,rec:null,timer:null,startAt:0,lastEnd:0,ctx:null,node:null,src:null};
+    try{
+      P.ctx=new AC();P.src=P.ctx.createMediaStreamSource(media);P.node=P.ctx.createScriptProcessor(4096,1,1);
+      var rate=P.ctx.sampleRate;
+      P.node.onaudioprocess=function(e){if(P.stopping)return;P.blocks.push(smDown(new Float32Array(e.inputBuffer.getChannelData(0)),rate))};
+      var z=P.ctx.createGain();z.gain.value=0;P.src.connect(P.node);P.node.connect(z);z.connect(P.ctx.destination);
+    }catch(e){phCleanup(P);P.ended=true;throw err("unsupported","audio")}
+    function shown(){
+      var it=P.interim;if(it&&P.committed){it=it.replace(/^\s+/,"");if(P.committed.endsWith(it))it="";else if(it.indexOf(P.committed)===0)it=it.slice(P.committed.length)}
+      return (P.committed+(it?" "+it.trim():"")).replace(/\s+/g," ").trim();
+    }
+    function paint(){partialCb({text:shown()})}
+    function liveDown(reason){
+      if(!P.live)return;P.live=false;P.want=false;clearTimeout(P.timer);
+      try{P.rec&&(P.rec.onend=null,P.rec.abort())}catch(e){}
+      var hasK=!!cfg().gk;
+      note("Live text stopped ("+reason+"). Recording continues; "+(hasK?"the text will appear after Stop.":"add the Gemini key in the gear to get text after Stop."));
+      if(!hasK)openSetup("Live text stopped. Add a Gemini key so the recording can be transcribed after Stop.");
+    }
+    P.shown=shown;
+    if(SRC){
+      var r=new SRC();P.rec=r;r.lang="ar-EG";r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+      r.onstart=function(){P.startAt=Date.now()};
+      r.onresult=function(ev){
+        var fin="",it="",rs=ev.results||[],from=typeof ev.resultIndex==="number"?ev.resultIndex:0;
+        for(var i=from;i<rs.length;i++){var res=rs[i];if(!res)continue;var t=(res[0]&&res[0].transcript)||"";if(res.isFinal)fin+=t;else it+=t}
+        if(fin){P.committed=overlapAppend(P.committed,fin);P.interim=""}
+        if(it)P.interim=it;
+        paint();
+      };
+      r.onerror=function(ev){
+        var code=(ev&&ev.error)||"unknown";
+        if(code==="no-speech"||code==="aborted")return;
+        if(code==="network"){P.netErrs++;if(P.netErrs>=2)liveDown("network");return}
+        if(code==="not-allowed"||code==="service-not-allowed"){liveDown("the phone's speech service was refused");return}
+        if(code==="audio-capture"){liveDown("the speech service could not get the microphone");return}
+        liveDown("error "+code);
+      };
+      r.onend=function(){
+        P.lastEnd=Date.now();
+        if(P.want&&!P.stopping){
+          P.restarts++;if(P.restarts>80){liveDown("it kept restarting");return}
+          var quick=P.startAt&&(P.lastEnd-P.startAt<800);
+          clearTimeout(P.timer);P.timer=setTimeout(function(){if(!P.want||P.stopping)return;try{r.start()}catch(e){liveDown("it would not restart")}},quick?800:250);
+        }
+      };
+      try{r.start()}catch(e){liveDown("it could not start")}
+    }
+    try{if(navigator.wakeLock)wake=await navigator.wakeLock.request("screen")}catch(e){}
+    t0=Date.now();
+    note(P.live?"Listening… live text is rough. Tap Stop: "+(c.gk?"the accurate version replaces it.":"no Gemini key, so the live text stays."):"Recording… text appears after Stop.");
+    setState("listening");
+  }
+  async function stopPhone(){
+    var P=ph;if(!P||P.stopping)return;P.stopping=true;P.want=false;clearTimeout(P.timer);
+    note("Finishing…");
+    try{P.rec&&P.rec.stop()}catch(e){}
+    await new Promise(function(r){setTimeout(r,700)});
+    phCleanup(P);setState("idle","stopped");
+    var live=P.shown?P.shown():"";P.ended=true;
+    var blocks=P.blocks,secs=0;blocks.forEach(function(b){secs+=b.length});secs/=16000;
+    var c=cfg();
+    phLast={blocks:blocks,live:live};
+    if(secs<1.5&&!live){note("Nothing was recorded. Try again.");return}
+    if(!c.gk){
+      if(live){finalCb({text:live});note("Done: live text only, no accuracy pass. Check it carefully, then tap Fill the form.")}
+      else note("No live text was captured. Add the Gemini key in the gear to transcribe recordings.");
+      return;
+    }
+    await runRefine(c);
+  }
+  async function runRefine(c){
+    var L=phLast;if(!L)return;
+    try{
+      var t=await refine(L.blocks,c);
+      finalCb({text:t});
+      note("Done. Accurate text from "+c.gm+". Check unclear parts marked ⟦ ⟧, then tap Fill the form.");
+      if(L.live)noteBtn("Use the live version instead",function(){finalCb({text:L.live});note("Live version restored. Check it carefully.")});
+    }catch(e){
+      if(L.live)finalCb({text:L.live});
+      note(gMsg(e)+(L.live?" The live text is shown instead; it is less accurate. ":" No text yet. ")+"The recording stays in memory until you leave this page.");
+      noteBtn("Retry accurate pass",function(){runRefine(cfg())});
+    }
+  }
   return{
     start:async function(){
       var cc=cfg();
+      if(cc.voice==="phone")return startPhone();
       if(cc.voice==="speechmatics"){
         if(!liveEnded&&(ws||smActive))return;
         if(!cc.mk){openSetup("Add your Speechmatics API key to use the microphone.");note("Add the Speechmatics key in the gear, then tap Start.");throw err("no_key","no key")}
@@ -757,7 +920,7 @@ function makeDictation(){
       note("Recording… speak normally, Arabic and English together. Tap Stop when done.");
       setState("listening");
     },
-    stop:async function(){if(smActive&&smStopFn){smStopFn();return}if(rec&&rec.state!=="inactive")rec.stop()},
+    stop:async function(){if(ph&&!ph.ended&&!ph.stopping){return stopPhone()}if(smActive&&smStopFn){smStopFn();return}if(rec&&rec.state!=="inactive")rec.stop()},
     onPartial:function(f){partialCb=f},onFinal:function(f){finalCb=f},onState:function(f){stateCb=f},
     retry:function(){if(pending)transcribe(pending.blob,pending.secs)}
   };
