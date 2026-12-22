@@ -57,6 +57,17 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .v input.amber{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
 .v input.red{background:var(--danger-soft);border-color:var(--danger);color:var(--danger);font-weight:600}
 textarea{resize:vertical;line-height:1.5}
+.pt1{display:flex;gap:10px}.pt1 .f:first-child{flex:2}.pt1 .f:last-child{flex:1}
+.grid.two{grid-template-columns:1fr 1fr}
+label.f .sub{font-size:11px;color:var(--faint);letter-spacing:0;font-weight:400;line-height:1.35}
+.panel.scen{border:1.5px solid var(--accent);background:linear-gradient(180deg,rgba(15,107,95,.05),transparent 60px),var(--surface)}
+.panel.scen h2{color:var(--accent)}
+.optrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.og{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}.og .seg button{padding:7px 9px}
+.logo b{white-space:nowrap}
+label.row>input[type=checkbox]{flex:none;margin-top:2px}
+@media(max-width:480px){.grid.v{grid-template-columns:repeat(4,1fr);gap:8px}header.top .in{gap:6px}.logo small{display:none}.meta{font-size:10px;line-height:1.35}.meta .dot{margin-right:3px}#btnTour,#btnMicTop{margin:0!important;padding:6px 9px!important}}
+.optrow select{width:auto;padding:6px 8px;font-size:13px}
+#btnFull.big{flex:1;min-height:48px;font-size:16px;font-weight:600;letter-spacing:.02em}
 .vh{position:absolute!important;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
 .paste{margin-top:6px;border:1.5px dashed var(--line);border-radius:8px;padding:12px;font-size:13px;color:var(--muted);background:var(--sunken);min-height:44px;outline:none}
 .paste:focus{border-color:var(--accent)}
@@ -192,29 +203,31 @@ details.set .grid{margin-top:10px}
   <div class="spacer"></div>
   <button class="b cds-only" id="btnTour" type="button" style="padding:6px 12px;margin-right:8px">Tour</button>
   <div class="meta"><span class="dot"></span><span id="clock"></span><br><span id="encId"></span></div>
+  <button class="b" id="btnMicTop" type="button" aria-label="Dictate or type the case" title="Dictate or type the case" style="padding:6px 11px;margin-left:8px">🎙</button>
 </div><div id="triBan" class="cds-only" hidden role="status" aria-live="polite"></div></header>
 
 <main class="wrap">
 
-<section class="panel" id="qcBox" style="display:flex;flex-direction:column;gap:8px" aria-labelledby="h-qc">
-  <h2 id="h-qc">Dictate encounter</h2>
+<section class="panel" id="qcBox" style="display:none;flex-direction:column;gap:8px" aria-labelledby="h-qc">
+  <h2 id="h-qc">Dictate or type the case</h2>
   <div class="row"><button class="b pri" id="qcMic" hidden>🎙 Start</button><button class="b pri" id="qcWeb" hidden>🎙 Start</button><div class="seg" id="qcLang" role="group" aria-label="Speech language" hidden><button id="qcAr" aria-pressed="true">عربي</button><button id="qcEn" aria-pressed="false">English</button></div><span class="note" id="qcMicNote">Tap the box, then the keyboard microphone, and say the whole case in one go.</span></div>
   <textarea id="qc" rows="3" placeholder="Say everything: age, complaint, story, vitals, history, examination, results, what you gave…"></textarea>
-  <div class="row"><button class="b pri" id="qcFill">Fill the form</button><label class="row cds-only" style="font-size:13px;gap:6px"><input type="checkbox" id="qcRun" checked style="width:auto"> then run the full workup</label></div>
+  <div class="row"><button class="b pri" id="qcFill">Fill the form</button><label class="row cds-only" style="font-size:13px;gap:6px"><input type="checkbox" id="qcRun" checked style="width:auto"> then run the workup</label></div>
   <div class="status" id="qcStatus" role="status" aria-live="polite"></div>
   <div id="qcConfirm"></div>
 </section>
 
 <section class="panel" aria-labelledby="h-pt">
-  <h2 id="h-pt">Patient encounter</h2>
-  <div class="grid">
-    <label class="f wide">Patient name (stays on this device)<input id="pname" autocomplete="off"></label>
+  <h2 id="h-pt">Patient</h2>
+  <div class="pt1">
+    <label class="f">Name<input id="pname" autocomplete="off" title="Stays on this device"></label>
     <label class="f">File no.<input id="fileno" autocomplete="off"></label>
+  </div>
+  <div class="grid" style="margin-top:10px">
     <label class="f">Age (years)<input id="age" inputmode="decimal"></label>
     <label class="f">Sex<select id="sex"><option value="">—</option><option>Male</option><option>Female</option></select></label>
     <label class="f">Weight (kg)<input id="wt" inputmode="decimal"></label>
     <label class="f" id="pregWrap">Pregnancy / LMP<select id="preg"><option value="">—</option><option>Not pregnant</option><option>Pregnant</option><option>Possibly pregnant</option><option>Breastfeeding</option><option>Post-menopausal</option></select></label>
-    <label class="f">Setting<select id="setting"><option>Clinic / polyclinic</option><option>Emergency department</option><option>Ward</option><option>Home visit</option></select></label>
   </div>
 </section>
 
@@ -227,10 +240,12 @@ details.set .grid{margin-top:10px}
     <label class="f">RR /min<input id="rr" inputmode="numeric"></label>
     <label class="f">SpO₂ %<input id="spo2" inputmode="numeric"></label>
     <label class="f">Temp °C<input id="temp" inputmode="decimal"></label>
-    <label class="f">GCS<input id="gcs" inputmode="numeric"></label>
     <label class="f">RBS mg/dL<input id="rbs" inputmode="numeric"></label>
+  </div>
+  <div class="grid v" style="margin-top:10px">
     <label class="f">Pain /10<input id="pain" inputmode="numeric"></label>
     <label class="f">CRT s<input id="crt" inputmode="decimal" title="Capillary refill time (children)"></label>
+    <label class="f">GCS<input id="gcs" inputmode="numeric"></label>
     <label class="f">ACVPU<select id="acvpu"><option value="">—</option><option>Alert</option><option>New confusion</option><option>Voice</option><option>Pain</option><option>Unresponsive</option></select></label>
   </div>
   <div class="row" style="margin-top:8px">
@@ -238,21 +253,12 @@ details.set .grid{margin-top:10px}
     <div class="seg" role="group" aria-label="Oxygen"><button id="o2ra" aria-pressed="false">Room air</button><button id="o2s" aria-pressed="false">Supplemental O₂</button></div>
     <label class="row" style="font-size:13px;gap:6px"><input type="checkbox" id="scale2" style="width:auto"> SpO₂ Scale 2 (confirmed hypercapnic failure, target 88–92)</label>
   </div>
-  <label class="row" style="margin-top:8px;font-size:13.5px;gap:8px"><input type="checkbox" id="vitWnl" checked style="width:auto"> Vitals measured · HR, BP, RR, SpO₂ (room air), temp and consciousness not entered = normal · RBS, GCS detail, CRT are not assumed</label>
+  <label class="row" style="margin-top:8px;font-size:13px;gap:8px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="vitWnl" checked style="width:auto"> Vitals measured · HR, BP, RR, SpO₂ (room air), temp and consciousness not entered = normal · RBS, GCS detail, CRT are not assumed</label>
 </section>
 
-<section class="panel" aria-labelledby="h-h">
-  <h2 id="h-h">History</h2>
-  <div class="grid">
-    <label class="f wide">Allergies<input id="allergy" placeholder="Drug / food / latex — reaction type" autocomplete="off"></label>
-    <label class="f wide">Current medications<input id="meds" placeholder="Name, dose, frequency" autocomplete="off"></label>
-    <label class="f wide">Past medical / surgical history<input id="pmh" placeholder="DM, HTN, IHD, CKD, liver, asthma… · operations" autocomplete="off"></label>
-    <label class="f wide">Kidney / liver / G6PD<input id="organ" placeholder="e.g. eGFR 45 · normal LFT · G6PD unknown" autocomplete="off"></label>
-    <label class="row wide" style="grid-column:1/-1;font-size:13.5px;gap:8px"><input type="checkbox" id="histNeg" checked style="width:auto"> History screened · allergies, medical history, drugs and kidney/liver/G6PD not entered = none</label>
-    <label class="f wide">Clinical notes
-      <textarea id="notes" placeholder="Tap the keyboard microphone and dictate: &quot;I've got a 60-year-old man with…&quot;"></textarea>
-    </label>
-  </div>
+<section class="panel scen" aria-labelledby="h-sc">
+  <h2 id="h-sc">Case scenario</h2>
+  <textarea id="notes" rows="5" placeholder="Write or dictate the case here, ISBAR style: who, what happened, background, examination and results, what was given. Tap the keyboard microphone, or the 🎙 at the top to fill the whole form."></textarea>
   <div class="row cds-only" style="margin-top:8px">
     <button class="b" id="btnClean">Clean dictation</button>
     <span class="note">Fixes speech-to-text errors and marks anything unclear for you to confirm.</span>
@@ -262,27 +268,34 @@ details.set .grid{margin-top:10px}
     <label class="f">Cleaned notes (edit freely)<textarea id="cleanTxt" rows="8"></textarea></label>
     <div class="row"><button class="b pri" id="btnCleanOk">Use cleaned notes</button><button class="b" id="btnCleanNo">Keep original</button></div>
   </div>
-  <div class="hint">Cover: <span>Complaint · onset · duration · character</span> · <span>Associated symptoms</span> · <span>Pertinent negatives</span> · <span>PMH · PSH</span> · <span>Drugs · Allergies</span> · <span>LMP / pregnancy</span> · <span>Smoking · alcohol</span> · <span>Family history</span> · <span>Examination findings</span></div>
+</section>
+
+<section class="panel" aria-labelledby="h-h">
+  <h2 id="h-h">History</h2>
+  <div class="grid two">
+    <label class="f">Allergies<input id="allergy" placeholder="Drug / food · reaction" autocomplete="off"></label>
+    <label class="f">Current medications<input id="meds" placeholder="Name, dose, frequency" autocomplete="off"></label>
+    <label class="f wide">Past medical history<span class="sub">Ask: heart · BP · diabetes · kidney · liver · G6PD · thyroid and glands · rheumatology and autoimmune</span><input id="pmh" placeholder="e.g. DM, HTN, IHD, CKD (eGFR 45), asthma" autocomplete="off"></label>
+    <label class="f wide">Past surgical history<input id="psh" placeholder="Operations and dates" autocomplete="off"></label>
+    <input id="organ" type="hidden">
+    <label class="row wide" style="grid-column:1/-1;font-size:13px;gap:8px;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="histNeg" checked style="width:auto"> History screened · allergies, drugs, medical and surgical history (kidney, liver, G6PD included) not entered = none</label>
+  </div>
 </section>
 
 <section class="panel cds-only" style="flex-direction:column;gap:10px" aria-labelledby="h-a">
-  <h2 id="h-a">Decision support</h2>
+  <h2 id="h-a" class="vh">Decision support</h2>
   <div class="row">
-    <button class="b flag" id="btnFlags">Red flags first</button>
-    <button class="b pri" id="btnFull">Full workup</button>
+    <button class="b pri big" id="btnFull">Workup</button>
     <button class="b" id="btnStop" disabled>Stop</button>
   </div>
-  <div class="row"><select id="msgTo" aria-label="Message type" style="background:inherit;color:inherit;border:1px solid #8886;border-radius:10px;padding:9px"><option value="inv">To colleagues: do tests</option><option value="adv">To specialist: review and advise</option><option value="acc">To receiving doctor: accept transfer</option><option value="rad">To radiology: urgent read</option></select><button class="b" id="btnMsg">Message to colleague</button></div>
-  <div id="msgBox" hidden><textarea id="msgTxt" rows="9" style="width:100%" aria-label="Message"></textarea><div class="row" style="margin-top:6px"><button class="b pri" id="btnMsgCopy">Copy</button><button class="b" id="btnMsgShare">Share</button></div></div>
-  <div class="row">
-    <span class="note">Brands</span>
-    <div class="seg" role="group" aria-label="Market"><button id="mkEG" aria-pressed="true">Egypt</button><button id="mkSA" aria-pressed="false">Saudi</button></div>
-    <span class="note">Depth</span>
-    <div class="seg" role="group" aria-label="Depth"><button id="dpStd" aria-pressed="true">Standard</button><button id="dpDeep" aria-pressed="false">Deep</button></div>
+  <div class="optrow">
+    <div class="og" style="flex:1 1 100%"><span class="note">Setting</span><select id="setting" aria-label="Setting"><option>Clinic / polyclinic</option><option>Emergency department</option><option>Ward</option><option>Home visit</option></select></div>
+    <div class="og"><span class="note">Brands</span><div class="seg" role="group" aria-label="Market"><button id="mkEG" aria-pressed="true">Egypt</button><button id="mkSA" aria-pressed="false">Saudi</button></div></div>
+    <div class="og"><span class="note">Depth</span><div class="seg" role="group" aria-label="Depth"><button id="dpStd" aria-pressed="true">Standard</button><button id="dpDeep" aria-pressed="false">Deep</button></div></div>
   </div>
-  <div class="legend"><span><span class="i-d">⛔</span> Contraindication</span><span><span class="i-w">⚠️</span> Precaution / dose adjust</span><span><span class="i-x">⇄</span> Interaction</span><span><span class="i-d">🚫</span> Allergy conflict</span><span><span class="i-d">🔴</span> Present</span><span><span class="i-ok">✅</span> Excluded</span><span>❓ Not yet asked</span></div>
   <div class="status" id="status" role="status" aria-live="polite"></div>
   <div id="triageBox"></div>
+  <details class="more"><summary>Icon key</summary><div class="legend" style="margin-top:6px"><span><span class="i-d">⛔</span> Contraindication</span><span><span class="i-w">⚠️</span> Precaution / dose adjust</span><span><span class="i-x">⇄</span> Interaction</span><span><span class="i-d">🚫</span> Allergy conflict</span><span><span class="i-d">🔴</span> Present</span><span><span class="i-ok">✅</span> Excluded</span><span>❓ Not yet asked</span></div></details>
 </section>
 
 <div id="out" style="display:none"></div>
@@ -374,6 +387,12 @@ details.set .grid{margin-top:10px}
 </details>
 </section>
 
+<section class="panel cds-only" id="msgSec" style="flex-direction:column;gap:8px" aria-labelledby="h-m">
+  <h2 id="h-m">Message to colleague</h2>
+  <div class="row"><select id="msgTo" aria-label="Message type" style="background:inherit;color:inherit;border:1px solid #8886;border-radius:10px;padding:9px"><option value="inv">To colleagues: do tests</option><option value="adv">To specialist: review and advise</option><option value="acc">To receiving doctor: accept transfer</option><option value="rad">To radiology: urgent read</option></select><button class="b" id="btnMsg">Message to colleague</button></div>
+  <div id="msgBox" hidden><textarea id="msgTxt" rows="9" style="width:100%" aria-label="Message"></textarea><div class="row" style="margin-top:6px"><button class="b pri" id="btnMsgCopy">Copy</button><button class="b" id="btnMsgShare">Share</button></div></div>
+</section>
+
 <section class="panel cds-only" id="docBox" style="flex-direction:column;gap:10px" aria-labelledby="h-d">
   <h2 id="h-d">Medicolegal record</h2>
   <p class="note" style="margin:0">The PDF fills itself from the patient form, the assessment, the updates and the calculated prescription.</p>
@@ -384,7 +403,7 @@ details.set .grid{margin-top:10px}
   <div class="status" id="docStatus" role="status" aria-live="polite"></div>
   <details class="more" id="docEdit"><summary>Before printing: what was actually given, transfer, explanation</summary>
     <label class="f" style="margin-top:8px">What was actually given (filled automatically — change only if you did something different)
-      <textarea id="planGiven" rows="3" placeholder="Fills automatically after the full workup."></textarea>
+      <textarea id="planGiven" rows="3" placeholder="Fills automatically after the workup."></textarea>
     </label>
     <label class="f" style="margin-top:8px">If transferred: accepted by / advice given<input id="transferNote" placeholder="e.g. Dr X, ED Sadat Univ Hospital, 21:40 — advised aspirin given, transfer by ambulance" autocomplete="off"></label>
     <div class="row" style="margin-top:6px" hidden><button class="b" id="btnCopyPlan">Copy suggested plan here</button></div>
@@ -1179,7 +1198,7 @@ function togglePreg(){$("pregWrap").style.display=$("sex").value==="Male"?"none"
 $("sex").addEventListener("change",togglePreg);
 
 /* ---------- draft persistence (no patient name stored) ---------- */
-const DRAFT=["qc","fileno","age","sex","wt","preg","setting","hr","sbp","dbp","rr","spo2","temp","gcs","rbs","pain","crt","acvpu","allergy","meds","pmh","organ","notes","upd","planGiven","transferNote"];
+const DRAFT=["qc","fileno","age","sex","wt","preg","setting","hr","sbp","dbp","rr","spo2","temp","gcs","rbs","pain","crt","acvpu","allergy","meds","pmh","psh","organ","notes","upd","planGiven","transferNote"];
 function saveDraft(){requestAnimationFrame(()=>document.querySelectorAll("textarea").forEach(autoGrow));const o={};DRAFT.forEach(k=>o[k]=$(k).value);o.encId=encId;o.vitWnl=$("vitWnl").checked;o.o2=o2State;o.scale2=$("scale2").checked;o.histNeg=$("histNeg").checked;LS.set("tt.draft",o)}
 function loadDraft(){const o=LS.get("tt.draft",null);if(!o)return;DRAFT.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});if(o.encId){encId=o.encId;$("encId").textContent=encId}$("vitWnl").checked=o.vitWnl!==false;$("scale2").checked=!!o.scale2;$("histNeg").checked=o.histNeg!==false;o2State=o.o2||"";$("o2ra").setAttribute("aria-pressed",o2State==="air");$("o2s").setAttribute("aria-pressed",o2State==="o2");Object.keys(VR).forEach(k=>$(k).dispatchEvent(new Event("input")));togglePreg()}
 let dT;document.addEventListener("input",()=>{clearTimeout(dT);dT=setTimeout(saveDraft,600)});
@@ -1270,7 +1289,7 @@ ${raw}`,{modelTier:"default",cache:false});
     }
     $("upd").value=($("upd").value?$("upd").value+"\n":"")+txt;$("qc").value="";autoGrow($("qc"));autoGrow($("upd"));saveDraft();$("qcFill").disabled=false;
     $("qcConfirm").innerHTML=cf.length?'<div class="card amber" style="margin:0"><h3>Confirm</h3><ul>'+cf.map(c=>"<li>"+inline(String(c))+"</li>").join("")+"</ul></div>":"";
-    $("updBox").scrollIntoView({behavior:"smooth",block:"start"});
+    if(!cf.length)$("qcBox").style.display="none";$("updBox").scrollIntoView({behavior:"smooth",block:"start"});
     if(cf.length||/⟦/.test(txt)){qs.className="status";qs.textContent="Update added. Fix the marked words ⟦ ⟧ in the Update box, then tap Update assessment.";return}
     qs.textContent="";$("btnUpd").click();return}
   qs.textContent="Filling the form…";
@@ -1280,11 +1299,11 @@ RULES
 - Fix obvious speech-to-text errors of medical words (e.g. "die beaters" → diabetes). If a word or number is unclear, write ⟦best reading?⟧ in the text and add it to "confirm" with what to check.
 ${TRANSLIT}
 - Vitals: put only the numbers said. Do not fill unspoken vitals. vitals_not_taken = true ONLY if he says vitals were not measured yet.
-- History: fill allergies, meds, pmh, organ only with what was said; leave empty otherwise (the clinician's convention: unspoken = negative). history_not_taken = true ONLY if he says he did not take the history.
+- History: fill allergies, meds, pmh (medical history, including kidney, liver, G6PD, thyroid and other glands, rheumatology and autoimmune conditions if said) and psh (operations) only with what was said; leave empty otherwise (the clinician's convention: unspoken = negative). history_not_taken = true ONLY if he says he did not take the history.
 - "notes": concise clinical English HPI in this order: presenting complaint and duration, onset/course/character, associated symptoms, pertinent negatives exactly as stated, relevant past/family/social history, examination findings, investigations with results, treatment already given. Translate Arabic into clinical English. Keep every clinical fact; no padding.
 - Never include the patient's name or file number anywhere.
 Return ONLY JSON:
-{"age":"number or empty","sex":"Male|Female|","weight":"kg number or empty","pregnancy":"Not pregnant|Pregnant|Possibly pregnant|Breastfeeding|Post-menopausal|","setting":"Clinic / polyclinic|Emergency department|Ward|Home visit|","vitals":{"hr":"","sbp":"","dbp":"","rr":"","spo2":"","temp":"","gcs":"","rbs":"","pain":"","crt":"","acvpu":"Alert|New confusion|Voice|Pain|Unresponsive|","o2":"air|o2|"},"vitals_not_taken":false,"allergies":"","meds":"","pmh":"","organ":"","history_not_taken":false,"notes":"","confirm":["…"]}
+{"age":"number or empty","sex":"Male|Female|","weight":"kg number or empty","pregnancy":"Not pregnant|Pregnant|Possibly pregnant|Breastfeeding|Post-menopausal|","setting":"Clinic / polyclinic|Emergency department|Ward|Home visit|","vitals":{"hr":"","sbp":"","dbp":"","rr":"","spo2":"","temp":"","gcs":"","rbs":"","pain":"","crt":"","acvpu":"Alert|New confusion|Voice|Pain|Unresponsive|","o2":"air|o2|"},"vitals_not_taken":false,"allergies":"","meds":"","pmh":"","psh":"","history_not_taken":false,"notes":"","confirm":["…"]}
 DICTATION:
 ${raw}`;
   try{
@@ -1296,7 +1315,7 @@ ${raw}`;
     const v=j.vitals||{};["hr","sbp","dbp","rr","spo2","temp","gcs","rbs","pain","crt"].forEach(k=>put(k,String(v[k]??"").match(/[\d.]+/)?.[0]));
     sel("acvpu",v.acvpu);if(v.o2==="o2"||v.o2==="air")setO2(v.o2);
     $("vitWnl").checked=!j.vitals_not_taken;$("histNeg").checked=!j.history_not_taken;
-    put("allergy",j.allergies);put("meds",j.meds);put("pmh",j.pmh);put("organ",j.organ);
+    put("allergy",j.allergies);put("meds",j.meds);put("pmh",[j.pmh,j.organ].filter(x=>x&&String(x).trim()).join("; "));put("psh",j.psh);
     if(j.notes)$("notes").value=($("notes").value.trim()?$("notes").value.trim()+"\n":"")+String(j.notes).trim();
     Object.keys(VR).forEach(k=>$(k).dispatchEvent(new Event("input")));togglePreg();saveDraft();refreshTriage();autoGrow($("notes"));
     $("qc").value="";autoGrow($("qc"));
@@ -1304,12 +1323,15 @@ ${raw}`;
     const open=marksOpen();if(open.length&&!cf.length)cf.push("Unconfirmed word(s) marked ⟦ ⟧ in: "+open.join(", ")+". Check them.");
     $("qcConfirm").innerHTML=cf.length?'<div class="card amber" style="margin:0"><h3>Confirm</h3><ul>'+cf.map(c=>"<li>"+inline(String(c))+"</li>").join("")+"</ul></div>":"";
     qs.textContent=j.vitals_not_taken?"Form filled. Vitals were not measured — measure them.":"Form filled. Check the fields.";
+    if(!cf.length){$("qcBox").style.display="none";toast(qs.textContent)}
     if(document.body.classList.contains("cds")&&$("qcRun").checked&&!cf.length)$("btnFull").click();
-    else if(cf.length&&$("qcRun").checked)qs.textContent+=" Confirm the marked items, then tap Full workup.";
+    else if(cf.length&&$("qcRun").checked)qs.textContent+=" Confirm the marked items, then tap Workup.";
   }catch(e){qs.className="status err";qs.textContent="Could not fill the form: "+(typeof errText==="function"?errText(e):"try again")}
   finally{$("qcFill").disabled=false}
 };
 
+
+$("btnMicTop").onclick=()=>{const b=$("qcBox"),show=b.style.display==="none";b.style.display=show?"flex":"none";if(show){b.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>{try{$("qc").focus()}catch(e){}},250)}};
 
 /* ---------- form state (one object; never includes patient name or file no.) ---------- */
 let o2State="";
@@ -1321,8 +1343,9 @@ function readForm(){
   return {age:g("age"),sex:g("sex"),wt:g("wt"),preg:g("preg"),setting:g("setting"),
     hr:g("hr"),sbp:g("sbp"),dbp:g("dbp"),rr:g("rr"),spo2:g("spo2"),temp:g("temp"),gcs:g("gcs"),rbs:g("rbs"),pain:g("pain"),crt:g("crt"),
     acvpu:g("acvpu"),o2:o2State,scale2:$("scale2").checked,wnl:$("vitWnl").checked,
-    allergy:g("allergy"),meds:g("meds"),pmh:g("pmh"),organ:g("organ"),histNeg:$("histNeg").checked,notes:g("notes"),upd:g("upd"),transfer:g("transferNote")};
+    allergy:g("allergy"),meds:g("meds"),pmh:g("pmh"),psh:g("psh"),organ:g("organ"),histNeg:$("histNeg").checked,notes:g("notes"),upd:g("upd"),transfer:g("transferNote")};
 }
+const pastH=st=>[st.pmh,st.psh?"Surgical: "+st.psh:""].filter(Boolean).join(" · ");
 const numOf=(st,k)=>{const v=parseFloat(st[k]);return isNaN(v)?null:v};
 
 /* ---------- NEWS2 (Royal College of Physicians 2017). Pure function. ---------- */
@@ -1385,7 +1408,7 @@ function fiveQ(st){
   const age=numOf(st,"age"),nc=[];
   if(!st.allergy&&!st.histNeg)nc.push("Allergy");
   if(st.sex!=="Male"&&(age===null||(age>=12&&age<=55))&&!st.preg)nc.push("Pregnancy / breastfeeding");
-  if(!st.organ&&!st.histNeg)nc.push("Kidney / liver / G6PD");
+  if(!st.organ&&!st.histNeg&&!/kidney|renal|ckd|egfr|dialysis|creatinine|liver|hepat|cirrho|g6pd/i.test(st.pmh||""))nc.push("Kidney / liver / G6PD");
   if(!st.meds&&!st.histNeg)nc.push("Other drugs (interactions)");
   if(!st.wt)nc.push("Weight");
   if(age===null)nc.push("Age");
@@ -1421,9 +1444,10 @@ function triageHTML(st,protos){
   }
   (n.notes||[]).forEach(x=>h+='<li class="note">'+esc(x)+"</li>");
   const nc=fiveQ(st);if(nc.length)h+='<li><span class="i-w">⚠️</span> <strong>NOT CHECKED:</strong> '+esc(nc.join(", "))+"</li>";
+  if(protos&&protos.length){h+='<li><span class="i-d">⛔</span> <strong>Must address:</strong> '+esc(protos.map(p=>p.t.split(" — ")[0]).join(" · "))+"</li>";d=protos.map(p=>"<li><strong>"+esc(p.t)+"</strong> — "+esc(p.why)+"<br>→ "+esc(p.act)+"</li>").join("")+d}
   if(ts.fl.why.length)d+="<li>App safety floor (not an official CTAS rule): "+esc(ts.fl.why.join("; "))+"</li>";
   h+="</ul>";
-  if(d)h+='<details class="more"><summary>Scores</summary><ul>'+d+"</ul></details>";
+  if(d)h+='<details class="more"><summary>Why and what to do</summary><ul>'+d+"</ul></details>";
   return h+"</section>";
 }
 function triageText(st,protos){
@@ -1443,7 +1467,7 @@ function paintBan(){
   const ts=triageState(st,(protoList&&protoList.length)?protoList:protocolChecks(st));
   const has=st.hr||st.sbp||st.rr||st.spo2||st.temp||st.gcs||st.acvpu||st.notes||ts.final;
   if(!ts.final&&!has){el.hidden=true;el.className="cds-only";return}
-  let cls="n",w="TRIAGE PENDING",sub="Enter vitals and run Red flags or Full workup";
+  let cls="n",w="TRIAGE PENDING",sub="Enter vitals and run Workup";
   const c=ts.final;
   if(c){
     cls=c<=2?"r":c===3?"y":"g";w=(c<=2?"RED":c===3?"YELLOW":"GREEN")+" · CTAS "+c+(c===1?" · RESUS":"");
@@ -1456,7 +1480,7 @@ function paintBan(){
   el.innerHTML='<div class="tb1">'+esc(w)+'</div><div class="tb2">'+esc(sub)+"</div>";
 }
 let triT;
-function refreshTriage(){clearTimeout(triT);triT=setTimeout(()=>{paintBan();const st=readForm();$("triageBox").innerHTML=triageHTML(st,protocolChecks(st));const c=$("out").querySelector("#triCard");if(c)c.outerHTML=triageHTML(st,protoList)},150)}
+function refreshTriage(){clearTimeout(triT);triT=setTimeout(()=>{paintBan();const st=readForm();$("triageBox").innerHTML=triageHTML(st,protocolChecks(st));},150)}
 document.addEventListener("input",refreshTriage);document.addEventListener("change",refreshTriage);
 
 /* ---------- rule-based protocol triggers (deterministic; run before and independent of the AI) ---------- */
@@ -1519,12 +1543,7 @@ function protocolChecks(st){
 }
 let protoList=[];
 function protoText(st,pl){pl=pl||protoList;return (pl.length?"\n\nPROTOCOL TRIGGERS (mandatory — address every one):\n"+pl.map(p=>"- "+p.t+" ["+p.why+"] → "+p.act+(p.floor?" (app floor CTAS "+p.floor+")":"")).join("\n"):"")+seedText(st)}
-function protoHTML(){
-  const st=readForm();
-  let h=triageHTML(st,protoList);
-  if(!protoList.length)return h;
-  return h+'<section class="card red"><h3>Must address</h3><p><strong>'+protoList.map(p=>esc(p.t.split(" — ")[0])).join(" · ")+'</strong></p><details class="more"><summary>Why and what to do</summary><ul>'+protoList.map(p=>"<li><strong>"+esc(p.t)+"</strong> — "+esc(p.why)+"<br>→ "+esc(p.act)+"</li>").join("")+"</ul></details></section>";
-}
+function protoHTML(){return ""}
 
 /* ---------- complaint card seeds (must-not-miss lists; no numbers) ---------- */
 const SEEDS=[
@@ -1562,7 +1581,8 @@ function caseText(st,protos){
     "Vitals: "+(vit||"none entered")+(st.wnl?" | VITALS CONVENTION: vitals were measured (monitor/triage). Core vitals not listed (HR, BP, RR, SpO2 on room air, temperature, alert) are NORMAL and reassuring — treat them as known normal values in every judgement, never call them unknown, missing or unmeasured, never suspect a disease because of them. NOT covered: RBS/capillary glucose, ketones, GCS detail, capillary refill, orthostatic BP, peak flow, pain score":" | Vitals not listed were NOT reported — never assume normal"),
     "Allergies: "+(g("allergy")||(st.histNeg?"no known allergies (history screened, none reported)":"not given")),
     "Current medications: "+(g("meds")||(st.histNeg?"none (history screened)":"not given")),
-    "PMH/PSH: "+(g("pmh")||(st.histNeg?"none (history screened)":"not given")),
+    "Past medical history (includes kidney, liver, G6PD, thyroid and other glands, rheumatology and autoimmune): "+(g("pmh")||(st.histNeg?"none (history screened)":"not given")),
+    "Past surgical history: "+(g("psh")||(st.histNeg?"none (history screened)":"not given")),
     "Kidney / liver / G6PD: "+(g("organ")||(st.histNeg?"no known kidney or liver disease, no known G6PD deficiency (history screened)":"not given")),
     st.histNeg?"HISTORY CONVENTION: the clinician screened the structured history. Anything not entered in allergies, medications, past history and kidney/liver/G6PD is NEGATIVE. Use this for every check and for documentation. Do NOT ask about these in MISSING and do NOT print these negatives in the answer. Pregnancy status and weight are NOT covered by this convention.":"HISTORY CONVENTION: not confirmed — structured history items left empty are unknown.",
     "Clinician's dictated notes:\n"+(g("notes")||"(none)"),
@@ -1640,12 +1660,12 @@ One line exactly: "CTAS n (Name, physician within X)" then one short reason (com
 ### ACT NOW
 Only if time-critical: 1–3 numbered actions with the exact dose calculated for THIS patient (strength, mg, mL or tablets, route). If nothing is time-critical, omit this section entirely.
 
+### MOST LIKELY DIAGNOSIS
+Ranked picture the doctor can read in 5 seconds. First line: "**Most likely: Diagnosis** (confidence) — the 2–3 features that support it." Then "**Critical, must not miss:**" max 3 one-liners (diagnosis — the clue that raises it — deciding test), most dangerous first, only those that fit THIS patient. Then "Also consider:" max 2 one-liners with the key distinguishing clue. The detail sits in the table below; do not repeat it there.
+
 ### RED FLAGS AND DECIDING TESTS
 Markdown table: Must-not-miss | Suspect if (criteria → this patient) | Deciding test | Here? | Decision
 Critical first, 3–6 rows, every protocol trigger and fitting seed item included. Deciding test in **bold**. "Here?" = Clinic POC / ED / Hospital only. Decision = screen here · **TRANSFER** · excluded by stated data. One line of honest limits only if relevant.
-
-### MOST LIKELY DIAGNOSIS
-**Diagnosis** (confidence) — the 2–3 features that support it. Then "Also consider:" max 3 one-liners with the key distinguishing clue.
 
 ### TESTS
 Two tiers, no test listed twice (tests already named as deciding tests above are not repeated, just write "Deciding tests above").
@@ -1730,7 +1750,7 @@ getSample();
 {const u=LS.get("tt.unlock",0);if(u&&Date.now()-u<UNLOCK_MS){document.body.classList.add("cds");syncPanels()}}
 const ERR={no_key:"Add your Anthropic key: tap the ⚙ button (bottom left).",bad_key:"The Anthropic key was refused. Check it in ⚙.",no_credit:"Your Anthropic account has no credit. Add credit in the Anthropic Console, then retry.",overloaded:"The service is busy. Wait a few seconds and tap again.",network:"No connection. Your notes are kept; tap again.",not_granted:"Access was declined. Reopen the page and allow it to run analyses.",sampling_disabled:"Analysis isn't available on this account.",rate_limited:"Too many requests just now. Wait a minute, then try again.",session_expired:"Sign in again, then retry.",refused:"That request couldn't be processed. Rephrase the notes and retry.",empty_completion:"No answer came back. Retry with shorter notes.",prompt_too_large:"Notes are too long. Shorten them and retry.",invalid_json:"The record came back malformed. Tap Generate again."};
 const errText=e=>ERR[e&&e.code]||"Connection problem. Your notes are kept; tap the button again.";
-function setBusy(b,msg){busy=b;["btnFlags","btnFull","btnUpd"].forEach(i=>$(i).disabled=b);$("btnStop").disabled=!b;$("status").className="status";$("status").textContent=msg||""}
+function setBusy(b,msg){busy=b;["btnFull","btnUpd"].forEach(i=>$(i).disabled=b);$("btnStop").disabled=!b;$("status").className="status";$("status").textContent=msg||""}
 
 async function run(kindName,input,tier){
   $("status").className="status";$("status").textContent="Connecting…";
@@ -1738,17 +1758,17 @@ async function run(kindName,input,tier){
   if(!sample){$("status").className="status err";$("status").textContent="Analysis is unavailable. Add your Anthropic key in ⚙.";return null}
   ctl=new AbortController();setBusy(true,"");modelCtas=null;triReason="";
   const out=$("out");out.style.display="flex";
-  out.innerHTML=protoHTML()+'<div class="thinking"><span class="pulse"></span>'+(kindName==="flags"?"Screening red flags…":"Working up the case…")+"</div>";
-  let latest="",raf=0;
+  out.innerHTML='<div class="thinking"><span class="pulse"></span>Working up the case…</div>';
+  let latest="",raf=0,lastCtas=null;
   try{
-    const r=await sample(input,{modelTier:tier,cache:false,signal:ctl.signal,onText:({text})=>{latest=text;if(!raf)raf=requestAnimationFrame(()=>{raf=0;out.innerHTML=renderAnswer(latest)})}});
+    const r=await sample(input,{modelTier:tier,cache:false,signal:ctl.signal,onText:({text})=>{latest=text;if(!raf)raf=requestAnimationFrame(()=>{raf=0;out.innerHTML=renderAnswer(latest);if(modelCtas!==lastCtas){lastCtas=modelCtas;refreshTriage()}})}});
     cancelAnimationFrame(raf);
     out.innerHTML=renderAnswer(r.text);refreshTriage();
     setBusy(false,r.truncated?"Answer was cut short. Tap Update with a narrower question.":"");
     return r.text;
   }catch(e){
     cancelAnimationFrame(raf);
-    out.innerHTML=e.text?renderAnswer(e.text):protoHTML();
+    out.innerHTML=e.text?renderAnswer(e.text):"";
     setBusy(false,"");if(e.code!=="cancelled"){$("status").className="status err";$("status").textContent=errText(e)}
     return null;
   }
@@ -1759,15 +1779,28 @@ const MARK_FIELDS={notes:"Notes",allergy:"Allergies",meds:"Medications",pmh:"Pas
 function marksOpen(){return Object.keys(MARK_FIELDS).filter(id=>$(id)&&/⟦/.test($(id).value)).map(id=>MARK_FIELDS[id])}
 let markOK=0;
 function marksBlock(st){const m=marksOpen();if(m.length&&Date.now()>markOK){markOK=Date.now()+10000;st.className="status err";st.textContent="Unconfirmed words ⟦ ⟧ in: "+m.join(", ")+". Fix them (fast), or tap again within 10 s to run anyway.";return true}return false}
-function needCase(){if(!$("notes").value.trim()&&!$("age").value.trim()){$("status").className="status err";$("status").textContent="Add the clinical notes first.";return false}if(marksBlock($("status")))return false;return true}
+function needCase(){if(!$("notes").value.trim()&&!$("age").value.trim()){$("status").className="status err";$("status").textContent="Write the case scenario first.";return false}if(marksBlock($("status")))return false;return true}
 
-$("btnFlags").onclick=async()=>{
-  if(busy||!needCase())return;saveDraft();protoList=protocolChecks();
-  const t=await run("flags",CORE()+"\n\n"+FLAGS_FMT+"\n\nCASE:\n"+caseText()+protoText(),"quick");
-  if(t){lastFlags=t;$("updBox").hidden=false;autoSave()}
-};
+async function autoHistory(){
+  try{
+    if(["allergy","meds","pmh","psh"].some(k=>$(k).value.trim()))return;
+    const raw=$("notes").value.trim();if(raw.length<40)return;
+    const sample=await getSample();if(!sample)return;
+    const j=await sample.json(`Extract from this clinician's case text ONLY what is explicitly stated. Never infer, never add. Leave a field empty if not stated. Clinical English, short.
+Return ONLY JSON: {"allergies":"","meds":"drug, dose, frequency if stated","pmh":"past medical history incl. kidney, liver, G6PD, thyroid or other glands, rheumatology or autoimmune if stated","psh":"operations if stated","age":"number or empty","sex":"Male|Female|","weight":"kg number or empty"}
+Do not include any name.
+TEXT:
+${raw}`,{modelTier:"quick",cache:false});
+    if(!j||typeof j!=="object")return;
+    let n=0;const put=(id,v)=>{v=String(v??"").trim();if(v&&!/^(—|-|n\/?a|unknown|not (given|stated)|none)$/i.test(v)&&!$(id).value.trim()){$(id).value=v;$(id).dispatchEvent(new Event("input",{bubbles:true}));n++}};
+    put("allergy",j.allergies);put("meds",j.meds);put("pmh",j.pmh);put("psh",j.psh);
+    put("age",String(j.age||"").match(/[\d.]+/)?.[0]);put("wt",String(j.weight||"").match(/[\d.]+/)?.[0]);
+    if(!$("sex").value&&/^(male|female)$/i.test(String(j.sex||"").trim()))$("sex").value=/^male$/i.test(j.sex.trim())?"Male":"Female";
+    if(n){saveDraft();refreshTriage();toast("History filled from the case scenario. Please check it.")}
+  }catch(e){}
+}
 $("btnFull").onclick=async()=>{
-  if(busy||!needCase())return;saveDraft();protoList=protocolChecks();
+  if(busy||!needCase())return;saveDraft();protoList=protocolChecks();autoHistory();
   turns=[{role:"user",content:CORE()+"\n\n"+FULL_FMT+"\n\nCASE:\n"+caseText()+protoText()}];
   const t=await run("full",turns,settings.depth);
   if(t){lastFull=t;turns.push({role:"assistant",content:t});$("updBox").hidden=false;autoSave();runRx()}
@@ -2003,7 +2036,7 @@ $("btnCleanNo").onclick=()=>{$("cleanBox").hidden=true};
 const TOUR=[
  ["What this is","Tolba Triage is a clinical decision-support tool for emergency and primary care. It helps a doctor find the dangerous problem first and act safely. It supports clinical judgement. It never replaces it."],
  ["1. Triage colour at the top","The bar at the top shows the urgency in one look. Red is CTAS 1 to 2, yellow is CTAS 3, green is CTAS 4 to 5. The colour is worked out by code from the vital signs (NEWS2) and safety rules. The AI can only raise the urgency, never lower it. Green appears only after the analysis, never from normal vitals alone."],
- ["2. Red flags first","Press Red flags. The app lists the must-not-miss diagnoses, what to do now, and when to transfer. Rule-based triggers (chest pain, pulmonary embolism, ectopic, stroke, sepsis, DKA, trauma, overdose and more) run in code before the AI and cannot be switched off."],
+ ["2. One button: Workup","Write or dictate the case, then press Workup. The answer comes in priority order: triage, what to do now, the most likely diagnosis with the dangerous ones that must not be missed, then the red-flag table, tests, treatment and disposition. The app lists the must-not-miss diagnoses, what to do now, and when to transfer. Rule-based triggers (chest pain, pulmonary embolism, ectopic, stroke, sepsis, DKA, trauma, overdose and more) run in code before the AI and cannot be switched off."],
  ["3. ECG, X-ray and CT photos","A photo is read three times in the background and shown as one short card: critical findings first, then what to do now with doses. Always confirm against the official report. Subtle findings can be missed on a photo."],
  ["4. Doses and drug names","Weight-based doses are calculated by code from a dose table, not guessed by the AI. Brand names for Egypt and Saudi Arabia can be searched, including Arabic names."],
  ["5. Messages and records","One tap writes a short referral message to a colleague, with date and time. The app also makes a bilingual medicolegal note (English and Arabic) and keeps a logbook on the device."],
@@ -2035,10 +2068,10 @@ function loadDemo(){
   const set=(k,v)=>{const el=$(k);if(!el)return;el.value=v;el.dispatchEvent(new Event(el.tagName==="SELECT"?"change":"input",{bubbles:true}))};
   set("pname","DEMO PATIENT (fictional, do not save)");set("age","75");set("sex","Female");set("setting","Emergency department");
   set("hr","104");set("sbp","118");set("dbp","70");set("rr","22");set("spo2","94");set("temp","37.2");set("acvpu","Alert");setO2("air");
-  set("pmh","Colon cancer, laparoscopic surgery 1 month ago. Previous MI, stented twice.");
+  set("pmh","Colon cancer. Previous MI, stented twice.");set("psh","Laparoscopic colon surgery 1 month ago.");
   set("notes","Pleuritic chest pain, worse on deep inspiration, since this morning.");
   try{paintBan();refreshTriage()}catch(e){}
-  window.scrollTo(0,0);toast("Demo patient loaded. Press Red flags.");
+  window.scrollTo(0,0);toast("Demo patient loaded. Press Workup.");
 }
 $("btnTour").onclick=openTour;
 
@@ -2252,7 +2285,7 @@ async function autoSave(){
   const entry=Object.assign({},prev,{kind:"case",ts:prev.ts||d.getTime(),updated:d.getTime(),date:prev.date||d.toISOString().slice(0,10),ref:encId,
     setting:g("setting"),age:g("age"),sex:g("sex"),weight:g("wt"),pregnancy:g("preg"),
     vitals:["hr","sbp","dbp","rr","spo2","temp","gcs","rbs","pain"].reduce((o,k)=>(o[k]=g(k),o),{}),vitWnl:$("vitWnl").checked,o2:o2State,scale2:$("scale2").checked,histNeg:$("histNeg").checked,crt:g("crt"),acvpu:g("acvpu"),organ:g("organ"),transferNote:g("transferNote"),triage:triageLine(triageState(readForm(),protoList)),
-    allergy:g("allergy"),meds:g("meds"),pmh:g("pmh"),notes:g("notes"),updates:g("upd"),planGiven:g("planGiven"),
+    allergy:g("allergy"),meds:g("meds"),pmh:g("pmh"),psh:g("psh"),notes:g("notes"),updates:g("upd"),planGiven:g("planGiven"),
     assessment:assess,record:docData||prev.record||null,
     stm:{ex:$("ckExplained").checked,ret:$("ckReturn").checked,dama:$("ckDama").checked}});
   if(!entry.enriched){
@@ -2269,7 +2302,7 @@ async function autoSave(){
 function openCase(c){
   const v=c.vitals||{};
   $("pname").value="";$("fileno").value="";
-  const map={age:c.age,sex:c.sex,wt:c.weight,preg:c.pregnancy,setting:c.setting,allergy:c.allergy,meds:c.meds,pmh:c.pmh,notes:c.notes,upd:c.updates,planGiven:c.planGiven,crt:c.crt,acvpu:c.acvpu,organ:c.organ,transferNote:c.transferNote};
+  const map={age:c.age,sex:c.sex,wt:c.weight,preg:c.pregnancy,setting:c.setting,allergy:c.allergy,meds:c.meds,pmh:c.pmh,psh:c.psh,notes:c.notes,upd:c.updates,planGiven:c.planGiven,crt:c.crt,acvpu:c.acvpu,organ:c.organ,transferNote:c.transferNote};
   $("scale2").checked=!!c.scale2;$("histNeg").checked=c.histNeg!==false;setO2(c.o2==="air"||c.o2==="o2"?c.o2:"");modelCtas=null;
   Object.entries(map).forEach(([k,val])=>{$(k).value=val||""});
   ["hr","sbp","dbp","rr","spo2","temp","gcs","rbs","pain"].forEach(k=>{$(k).value=v[k]||"";$(k).dispatchEvent(new Event("input"))});
@@ -2768,7 +2801,7 @@ const RX=(()=>{
     const ft=x.form_type,liquid=ft==="liquid"||ft==="injection",tab=ft==="tablet"||ft==="capsule";
     const sMg=num(x.strength_mg),sMl=num(x.per_ml),ih=num(x.interval_hours),dpd=num(x.doses_per_day),maxS=num(x.max_single_mg),maxD=num(x.max_daily_mg),maxDk=num(x.max_daily_mg_per_kg);
     const stat=x.stat===true||String(x.stat)==="true";
-    const fallback=()=>{if(!x.instruction){flag("No dose returned for this drug. Tap Full workup again.",true);return r}
+    const fallback=()=>{if(!x.instruction){flag("No dose returned for this drug. Tap Workup again.",true);return r}
       r.line="**"+x.generic+"**: "+x.instruction+(x.repeat?" "+x.repeat:"")+(x.adjustment?" ↓ Adjusted: "+x.adjustment+".":"");r.fallback=true;r.ok=true;return r};
     if(ft==="units"){const u=num(x.dose_units),upm=num(x.units_per_ml);if(!u)return fallback();
       let amt=ism(u)+" units",wk="";if(upm){const v=floorStep(div(u,upm),D("0.01"));amt+=" = "+ism(v)+" mL of "+ism(upm)+" units/mL";wk=ism(u)+" units ÷ "+ism(upm)+" units/mL = "+ism(v)+" mL"}
@@ -2987,14 +3020,14 @@ const DrugSearch=(()=>{
   /* ----- patient context (history convention: not written + history screened = negative) ----- */
   function patient(){
     const st=readForm(),age=parseFloat(st.age);
-    if(!(st.age||st.wt||st.allergy||st.meds||st.pmh||st.organ||st.notes))return null;
+    if(!(st.age||st.wt||st.allergy||st.meds||st.pmh||st.psh||st.organ||st.notes))return null;
     const neg=st.histNeg,fem=st.sex==="Female"&&age>=12&&age<=55,L=[];
     L.push("Age: "+(st.age?st.age+" years":"not given"),"Sex: "+(st.sex||"not given"),"Weight: "+(st.wt?st.wt+" kg":"not given"));
     if(st.sex==="Female")L.push("Pregnancy: "+(st.preg||(fem?"NOT RECORDED":"not applicable")));
-    L.push("Allergies: "+(st.allergy||(neg?"none (NKDA)":"not recorded")),"Current medicines: "+(st.meds||(neg?"none":"not recorded")),"Past history: "+(st.pmh||(neg?"none":"not recorded")),"Kidney / liver / G6PD: "+(st.organ||(neg?"normal":"not recorded")));
+    L.push("Allergies: "+(st.allergy||(neg?"none (NKDA)":"not recorded")),"Current medicines: "+(st.meds||(neg?"none":"not recorded")),"Past history: "+(pastH(st)||(neg?"none":"not recorded")),"Kidney / liver / G6PD: "+(st.organ||(neg?"normal":"not recorded")));
     const dx=lastFull?section(lastFull,"MOST LIKELY DIAGNOSIS"):"";
     if(dx)L.push("Working diagnosis: "+dx.replace(/\s+/g," ").slice(0,220));else if(st.notes)L.push("Presenting problem: "+st.notes.replace(/\s+/g," ").slice(0,320));
-    const chk=[st.age?st.age+" y":"",st.sex,st.wt?st.wt+" kg":"",st.sex==="Female"?(st.preg||(fem?"pregnancy not recorded":"")):"",st.allergy?"allergy: "+st.allergy:(neg?"NKDA":"allergy not recorded"),st.meds?"on: "+st.meds:(neg?"no regular medicines":"medicines not recorded"),st.pmh||"",st.organ||(neg?"kidney, liver, G6PD normal":"")].filter(Boolean).join(" · ");
+    const chk=[st.age?st.age+" y":"",st.sex,st.wt?st.wt+" kg":"",st.sex==="Female"?(st.preg||(fem?"pregnancy not recorded":"")):"",st.allergy?"allergy: "+st.allergy:(neg?"NKDA":"allergy not recorded"),st.meds?"on: "+st.meds:(neg?"no regular medicines":"medicines not recorded"),pastH(st),st.organ||(neg?"kidney, liver, G6PD normal":"")].filter(Boolean).join(" · ");
     return{st,text:L.join("\n"),chk,dx};
   }
   const SALT=/^(hydrochloride|hcl|sodium|potassium|calcium|magnesium|acetate|sulphate|sulfate|phosphate|maleate|citrate|tartrate|besilate|besylate|mesylate|mesilate|bromide|chloride|succinate|fumarate|base|anhydrous|trihydrate|monohydrate|dihydrate|acid|extract|vitamin|with|and|oral|plus|forte|extra)$/;
