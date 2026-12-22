@@ -1,3 +1,5 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f6b5f"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tolba Triage"><meta name="description" content="Tolba Triage: clinical decision support for emergency and primary care"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script>if("serviceWorker" in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script>
 <title>Tolba Triage</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,6 +31,10 @@
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
 .wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 48px;display:flex;flex-direction:column;gap:14px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+#triBan{flex-direction:column;gap:2px;padding:10px max(16px,env(safe-area-inset-left,0px));text-align:center;font-weight:800;line-height:1.2;border-top:1px solid #0003}
+#triBan .tb1{font-size:clamp(20px,5.5vw,30px);letter-spacing:.02em}
+#triBan .tb2{font-size:clamp(13px,3.4vw,16px);font-weight:600}
+#triBan.r{background:#c62828;color:#fff}#triBan.y{background:#f9c116;color:#1a1a1a}#triBan.g{background:#2e7d32;color:#fff}#triBan.n{background:#5f6368;color:#fff}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
 header.top .in{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;display:flex;align-items:center;gap:12px}
 .logo{all:unset;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;gap:9px;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -184,8 +190,9 @@ details.set .grid{margin-top:10px}
     <span><b>Tolba Triage</b><small>Clinical records</small></span>
   </button>
   <div class="spacer"></div>
+  <button class="b cds-only" id="btnTour" type="button" style="padding:6px 12px;margin-right:8px">Tour</button>
   <div class="meta"><span class="dot"></span><span id="clock"></span><br><span id="encId"></span></div>
-</div></header>
+</div><div id="triBan" class="cds-only" hidden role="status" aria-live="polite"></div></header>
 
 <main class="wrap">
 
@@ -265,6 +272,8 @@ details.set .grid{margin-top:10px}
     <button class="b pri" id="btnFull">Full workup</button>
     <button class="b" id="btnStop" disabled>Stop</button>
   </div>
+  <div class="row"><select id="msgTo" aria-label="Message type" style="background:inherit;color:inherit;border:1px solid #8886;border-radius:10px;padding:9px"><option value="inv">To colleagues: do tests</option><option value="adv">To specialist: review and advise</option><option value="acc">To receiving doctor: accept transfer</option><option value="rad">To radiology: urgent read</option></select><button class="b" id="btnMsg">Message to colleague</button></div>
+  <div id="msgBox" hidden><textarea id="msgTxt" rows="9" style="width:100%" aria-label="Message"></textarea><div class="row" style="margin-top:6px"><button class="b pri" id="btnMsgCopy">Copy</button><button class="b" id="btnMsgShare">Share</button></div></div>
   <div class="row">
     <span class="note">Brands</span>
     <div class="seg" role="group" aria-label="Market"><button id="mkEG" aria-pressed="true">Egypt</button><button id="mkSA" aria-pressed="false">Saudi</button></div>
@@ -461,6 +470,7 @@ function openSetup(why){
   +'<label style="display:block;margin:10px 0 2px">Soniox API key</label><input id="ttSk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">ElevenLabs API key</label><input id="ttEk" type="password" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">'
   +'<label style="display:block;margin:10px 0 2px">Analysis model</label><select id="ttPre" style="width:100%;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit"></select>'
+  +'<div style="margin:12px 0;padding:10px;border:1px solid #8886;border-radius:12px"><b>Logbook backup</b><div id="ttBkInfo" style="font-size:12px;opacity:.8;margin:4px 0 8px"></div><div style="display:flex;gap:8px"><button id="ttBk" type="button" style="flex:1;padding:10px;border-radius:10px;border:0;background:#0b6b5d;color:#fff;font-weight:600">Back up now</button><button id="ttRs" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit">Restore from file</button></div></div>'
   +'<p style="font-size:12px;opacity:.75;margin:10px 0">Keys are stored on this phone only. The logbook is also stored on this phone only: clear your browser data and it is gone, so export the logbook PDF from time to time. Your voice is sent to the voice service you choose. Do not say the patient name or file number in dictation.</p>'
   +'<div style="display:flex;gap:8px"><button id="ttSave" style="flex:1;padding:12px;border:0;border-radius:12px;background:#0b6b5d;color:#fff;font-weight:600">Save</button><button id="ttClose" style="flex:1;padding:12px;border-radius:12px;border:1px solid #8886;background:transparent;color:inherit">Close</button></div></div>';
   document.body.appendChild(sheet);
@@ -469,6 +479,9 @@ function openSetup(why){
   sheet.querySelector("#ttGk").value=c.gk;sheet.querySelector("#ttGm").value=c.gm;sheet.querySelector("#ttAk").value=c.ak;sheet.querySelector("#ttEk").value=c.ek;sheet.querySelector("#ttDk").value=c.dk;sheet.querySelector("#ttMk").value=c.mk;sheet.querySelector("#ttSk").value=c.sk;sel.value=PRESETS[c.preset]?c.preset:"accurate";
   if(why)sheet.querySelector("#ttWhy").textContent=why;
   sheet.querySelector("#ttSave").onclick=function(){LS.set("tt.ak",sheet.querySelector("#ttAk").value.trim());LS.set("tt.ek",sheet.querySelector("#ttEk").value.trim());LS.set("tt.dk",sheet.querySelector("#ttDk").value.trim());LS.set("tt.mk",sheet.querySelector("#ttMk").value.trim());LS.set("tt.sk",sheet.querySelector("#ttSk").value.trim());LS.set("tt.gk",sheet.querySelector("#ttGk").value.trim());LS.set("tt.gm",sheet.querySelector("#ttGm").value.trim()||"gemini-flash-latest");LS.set("tt.voice",vs.value);LS.set("tt.preset",sel.value);sheet.style.display="none";sheet.querySelector("#ttWhy").textContent=""};
+  var bki=sheet.querySelector("#ttBkInfo");function bkInfo(){bki.textContent=bk.info()}bkInfo();
+  sheet.querySelector("#ttBk").onclick=function(){bk.backup().then(bkInfo)};
+  sheet.querySelector("#ttRs").onclick=function(){bk.restore().then(bkInfo)};
   sheet.querySelector("#ttClose").onclick=function(){sheet.style.display="none"};
 }
 function addGear(){
@@ -1035,6 +1048,74 @@ function makeDictation(){
 }
 var dictation=makeDictation();
 
+
+/* ---------------- logbook backup (so cases are never only on this phone) ---------------- */
+var bk=(function(){
+  var bar=null,hidden=false;
+  function all(){try{return JSON.parse(LS.get("tt.db","{}"))||{}}catch(e){return{}}}
+  function nCases(o){o=o||all();var n=0;Object.keys(o).forEach(function(k){n+=Object.keys(o[k]||{}).length});return n}
+  function last(){return Number(LS.get("tt.lastBackup","0"))||0}
+  function since(){return Number(LS.get("tt.sinceBackup","0"))||0}
+  function info(){var n=nCases(),l=last();return n+" saved item"+(n===1?"":"s")+". "+(l?"Last backup: "+new Date(l).toLocaleDateString()+" ("+since()+" new since).":"No backup yet.")}
+  function toast(m){var t=document.createElement("div");t.textContent=m;t.style.cssText="position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:100001;background:#222;color:#fff;padding:10px 14px;border-radius:12px;font:14px system-ui;max-width:90%;text-align:center";document.body.appendChild(t);setTimeout(function(){t.remove()},4500)}
+  async function backup(){
+    var o=all();if(!nCases(o)){toast("Nothing to back up yet.");return false}
+    var d=new Date(),nm="tolba-logbook-"+d.toISOString().slice(0,10)+".json";
+    var payload=JSON.stringify({app:"tolba-triage",version:1,saved:d.toISOString(),db:o});
+    var blob=new Blob([payload],{type:"application/json"});
+    try{
+      var file=new File([blob],nm,{type:"application/json"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file],title:"Tolba logbook backup"})}
+        catch(e){if(e&&e.name==="AbortError"){toast("Backup not saved. Tap Back up now again.");return false}throw e}
+      }else{
+        var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);
+      }
+    }catch(e){toast("Backup failed. Try again.");return false}
+    LS.set("tt.lastBackup",String(Date.now()));LS.set("tt.sinceBackup","0");hideBar();
+    toast("Backup file created. Keep it in your Drive or email it to yourself.");return true;
+  }
+  function restore(){
+    return new Promise(function(res){
+      var inp=document.createElement("input");inp.type="file";inp.accept=".json,application/json";
+      inp.onchange=function(){
+        var f=inp.files&&inp.files[0];if(!f){res(false);return}
+        var r=new FileReader();
+        r.onload=function(){
+          try{
+            var j=JSON.parse(String(r.result));var src=j&&j.app==="tolba-triage"&&j.db;if(!src||typeof src!=="object")throw 0;
+            var cur=all(),added=0;
+            Object.keys(src).forEach(function(path){cur[path]=cur[path]||{};Object.keys(src[path]||{}).forEach(function(id){if(!cur[path][id]){cur[path][id]=src[path][id];added++}})});
+            LS.set("tt.db",JSON.stringify(cur));
+            Object.keys(cur).forEach(function(p){try{notify(p)}catch(e){}});
+            toast(added?("Restored "+added+" item"+(added===1?"":"s")+". Existing items were kept."):"Nothing new in that file.");res(true);
+          }catch(e){toast("That is not a Tolba backup file.");res(false)}
+        };
+        r.onerror=function(){toast("Could not read the file.");res(false)};
+        r.readAsText(f);
+      };
+      inp.click();
+    });
+  }
+  function hideBar(){if(bar){bar.remove();bar=null}}
+  function nag(){
+    if(hidden||bar||!document.body)return;
+    var n=nCases();if(!n)return;
+    var due=since()>=5||(!last()&&n>=1&&since()>=1)||(last()&&Date.now()-last()>7*86400000&&since()>=1);
+    if(!due)return;
+    bar=document.createElement("div");
+    bar.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:100000;background:#7a4b00;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;font:14px system-ui";
+    bar.innerHTML='<span style="flex:1">Back up your logbook: it is stored only on this phone.</span>';
+    var b1=document.createElement("button");b1.textContent="Back up";b1.style.cssText="padding:8px 12px;border:0;border-radius:10px;background:#fff;color:#000;font-weight:600";b1.onclick=function(){backup()};
+    var b2=document.createElement("button");b2.textContent="Later";b2.style.cssText="padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#fff";b2.onclick=function(){hidden=true;hideBar()};
+    bar.appendChild(b1);bar.appendChild(b2);document.body.appendChild(bar);
+  }
+  function bump(){LS.set("tt.sinceBackup",String(since()+1));hidden=false;setTimeout(nag,800)}
+  function init(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}setTimeout(nag,2500)}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+  return{backup:backup,restore:restore,info:info,bump:bump};
+})();
+
 /* ---------------- db (this phone) ---------------- */
 var listeners={};
 function readAll(){try{return JSON.parse(LS.get("tt.db","{}"))||{}}catch(e){return{}}}
@@ -1045,7 +1126,7 @@ var db={collection:function(path){
   return{
     where:function(f,op,v){var pred=function(d){return op==="=="?d[f]===v:true};return{onSnapshot:function(cb,eb){var l={cb:cb,pred:pred};(listeners[path]=listeners[path]||[]).push(l);setTimeout(function(){try{cb(snap(path,pred))}catch(e){eb&&eb(e)}},0);return function(){listeners[path]=listeners[path].filter(function(x){return x!==l})}}}},
     doc:function(id){return{
-      set:async function(data){var a=readAll();a[path]=a[path]||{};a[path][id]=JSON.parse(JSON.stringify(data));writeAll(a);notify(path)},
+      set:async function(data){var a=readAll();a[path]=a[path]||{};var isNew=!a[path][id];a[path][id]=JSON.parse(JSON.stringify(data));writeAll(a);notify(path);if(isNew)bk.bump()},
       delete:async function(){var a=readAll();if(a[path])delete a[path][id];writeAll(a);notify(path)},
       get:async function(){var a=readAll();var d=a[path]&&a[path][id];return{exists:!!d,id:id,data:function(){return d}}}
     }}
@@ -1138,15 +1219,15 @@ function parseTT(txt){
 $("notes").addEventListener("paste",()=>setTimeout(()=>parseTT($("notes").value),0));
 $("notes").addEventListener("blur",()=>parseTT($("notes").value));
 /* ---------- one dictation for the whole case: speech → every field (or → Update once a workup exists) ---------- */
-let dict=null,dictOn=false,dictBase="";
+let dict=null,dictOn=false,dictBase="",dictT=null;
 function showWeb(){if(dict||!(window.SpeechRecognition||window.webkitSpeechRecognition))return;$("qcWeb").hidden=false;$("qcLang").hidden=false;$("qcMicNote").textContent="Pick the language you will mostly speak, tap 🎙, and say the whole case. English drug names are kept."}
 if(window.claude)claude.use("dictation").then(d=>{if(!d){showWeb();return}dict=d;$("qcMic").hidden=false;$("qcMicNote").textContent="Tap 🎙 and say the whole case. Tap again to stop.";
-  d.onPartial(({text})=>{$("qc").value=(dictBase+" "+text).trim();autoGrow($("qc"))});
-  d.onFinal(({text})=>{dictBase=(dictBase+" "+text).trim();$("qc").value=dictBase;autoGrow($("qc"));saveDraft()});
-  d.onState(({state})=>{dictOn=state==="listening";$("qcMic").textContent=dictOn?"■ Stop":"🎙 Start";$("qcMic").classList.toggle("flag",dictOn)})}).catch(()=>{});
+  d.onPartial(({text})=>{const t=dictT||$("qc");t.value=(dictBase+" "+text).trim();autoGrow(t)});
+  d.onFinal(({text})=>{dictBase=(dictBase+" "+text).trim();const t=dictT||$("qc");t.value=dictBase;autoGrow(t);saveDraft()});
+  d.onState(({state})=>{dictOn=state==="listening";const onq=!dictT||dictT===$("qc");$("qcMic").textContent=dictOn&&onq?"■ Stop":"🎙 Start";$("qcMic").classList.toggle("flag",dictOn&&onq);const im=$("imgMic");if(im)im.textContent=dictOn&&!onq?"■ Stop":"🎙"})}).catch(()=>{});
 $("qcMic").onclick=()=>{if(!dict)return;
   if(dictOn){dict.stop().catch(()=>{});return}
-  dictBase=$("qc").value.trim();
+  dictT=$("qc");dictBase=$("qc").value.trim();
   dict.start().catch(e=>{if(e&&e.code==="not_granted"){$("qcMic").hidden=true;$("qcMicNote").textContent="Microphone not allowed here — use the keyboard microphone."}else toast("Dictation could not start. Use the keyboard microphone.")})};
 
 /* fallback when Claude dictation is not offered: the browser's own speech recognition (Google's engine in Chrome) */
@@ -1355,8 +1436,27 @@ function triageText(st,protos){
   const nc=fiveQ(st);lines.push("Prescribing checks NOT CHECKED: "+(nc.join(", ")||"none — all five answered"));
   return lines.join("\n");
 }
+/* ---------- big colour banner at the top: red / yellow / green ---------- */
+function paintBan(){
+  const el=$("triBan");if(!el)return;
+  let st;try{st=readForm()}catch(e){el.hidden=true;return}
+  const ts=triageState(st,(protoList&&protoList.length)?protoList:protocolChecks(st));
+  const has=st.hr||st.sbp||st.rr||st.spo2||st.temp||st.gcs||st.acvpu||st.notes||ts.final;
+  if(!ts.final&&!has){el.hidden=true;el.className="cds-only";return}
+  let cls="n",w="TRIAGE PENDING",sub="Enter vitals and run Red flags or Full workup";
+  const c=ts.final;
+  if(c){
+    cls=c<=2?"r":c===3?"y":"g";w=(c<=2?"RED":c===3?"YELLOW":"GREEN")+" · CTAS "+c+(c===1?" · RESUS":"");
+    sub=CTAS[c][0]+", physician "+CTAS[c][1];
+    if(ts.raised)sub+=" · raised by safety floor";
+    if(c>=4&&ts.news.valid&&!ts.news.complete)sub+=" · provisional, vitals incomplete";
+    else if(c>=4)sub+=" · reassess if condition changes";
+  }else if(ts.news.valid&&ts.news.total>0){sub="NEWS2 "+ts.news.total+" so far. "+sub}
+  el.className="cds-only "+cls;el.hidden=false;
+  el.innerHTML='<div class="tb1">'+esc(w)+'</div><div class="tb2">'+esc(sub)+"</div>";
+}
 let triT;
-function refreshTriage(){clearTimeout(triT);triT=setTimeout(()=>{const st=readForm();$("triageBox").innerHTML=triageHTML(st,protocolChecks(st));const c=$("out").querySelector("#triCard");if(c)c.outerHTML=triageHTML(st,protoList)},150)}
+function refreshTriage(){clearTimeout(triT);triT=setTimeout(()=>{paintBan();const st=readForm();$("triageBox").innerHTML=triageHTML(st,protocolChecks(st));const c=$("out").querySelector("#triCard");if(c)c.outerHTML=triageHTML(st,protoList)},150)}
 document.addEventListener("input",refreshTriage);document.addEventListener("change",refreshTriage);
 
 /* ---------- rule-based protocol triggers (deterministic; run before and independent of the AI) ---------- */
@@ -1382,20 +1482,20 @@ function protocolChecks(st){
   const chest=has(/chest (pain|tight|press|discomfort|heav)|retrosternal|angina/);
   const acsSx=has(/epigastr|upper abd|abdominal pain|stomach|indigest|heartburn|dyspeps|nause|vomit|sweat|diaphor|clammy|short(ness)? of breath|\bsob\b|dyspn|breathless|fatigue|tired|weak|syncop|faint|collaps|dizz|light.?head|jaw|arm pain|shoulder|back pain|palpitat|confus|\bfall|unwell|malaise|anxious|restless/);
   if(chest) add("Acute chest pain — ACS, PE, aortic dissection, tension pneumothorax, tamponade, oesophageal rupture","Chest pain documented","12-lead ECG within 10 min · hs-troponin serial (0/1h or 0/2h) · BP both arms · CXR · Wells/PERC if PE possible · one normal ECG does not exclude ACS",2);
-  else if(cardiacRisk&&acsSx) add("ACS / silent MI (atypical presentation)",[age>=50&&"age ≥50",dm&&"diabetic (painless MI)",ckd&&"CKD",ihd&&"known IHD",female&&age>=45&&"female ≥45",htn&&"HTN",smoker&&"smoker"].filter(Boolean).join(", ")+" + compatible symptom","12-lead ECG within 10 min, repeat if symptoms persist · hs-troponin serial · aspirin after contraindication check · transfer if no troponin here · one normal ECG does not exclude ACS",2);
+  else if(cardiacRisk&&acsSx) add("ACS / silent MI (atypical presentation)",[age>=50&&"age ≥50",dm&&"diabetic (painless MI)",ckd&&"CKD",ihd&&"known IHD",female&&age>=45&&"female ≥45",htn&&"HTN",smoker&&"smoker"].filter(Boolean).join(", ")+" + compatible symptom","12-lead ECG within 10 min, repeat if symptoms persist · hs-troponin serial · aspirin after contraindication check · transfer if no troponin here · one normal ECG does not exclude ACS",(has(/sweat|diaphor|clammy|short(ness)? of breath|\bsob\b|dyspn|breathless|syncop|faint|collaps|jaw|arm pain|shoulder|epigastr|upper abd|heartburn|indigest|dyspeps|palpitat|confus/)||hr>100||sbp<100||spo2<94||(txt.match(/nause|vomit|tired|fatigue|weak|dizz|light.?head|malaise|unwell|anxious|restless|back pain|stomach|abdominal pain|\bfall/g)||[]).length>=2)?2:3);
   if(has(/post.?op|after (his |her )?(surgery|operation)|knee replacement|hip replacement|arthroplasty|immobil|long (flight|journey)|postpartum|post.?partum|\bocp\b|oral contracep|malignan|cancer|previous (dvt|pe)|history of (dvt|pe)/)&&(has(/dyspn|breathless|short(ness)? of breath|\bsob\b|syncop|collaps|faint|chest|haemoptys|hemoptys|calf/)||hr>100||spo2<94))
     add("Pulmonary embolism (PE) — high pre-test risk","VTE risk factor + breathlessness, syncope, chest pain, tachycardia or hypoxia","If hypotensive: high-risk PE — no CT while unstable, bedside echo, UFH bolus after bleeding/dissection check, senior now · otherwise Wells, CTPA",(sbp<90?1:2));
-  if(dm&&(has(/vomit|nause|abdominal pain|polyuri|thirst|polydips|kussmaul|deep breath|confus|drows|letharg|dehydrat/)||rbs>250||rr>=22)) add(sglt2?"DKA / HHS — including euglycaemic DKA (on SGLT2 inhibitor)":"DKA / HHS","Diabetic with compatible features","Capillary ketones · VBG (pH, HCO₃, lactate) · Na⁺/K⁺ · urea/creatinine · osmolality"+(sglt2?" · check ketones even if glucose is normal; hold SGLT2i":""),2);
+  if(dm&&(has(/vomit|nause|abdominal pain|polyuri|thirst|polydips|kussmaul|deep breath|confus|drows|letharg|dehydrat/)||rbs>250||rr>=22)) add(sglt2?"DKA / HHS — including euglycaemic DKA (on SGLT2 inhibitor)":"DKA / HHS","Diabetic with compatible features","Capillary ketones · VBG (pH, HCO₃, lactate) · Na⁺/K⁺ · urea/creatinine · osmolality"+(sglt2?" · check ketones even if glucose is normal; hold SGLT2i":""),(rbs>250||rr>=22||sglt2||has(/type 1|t1dm|iddm|insulin|kussmaul|deep breath|confus|drows|letharg|dehydrat|polyuri|thirst|polydips/))?2:3);
   if(rbs<70) add("Hypoglycaemia","RBS < 70 mg/dL (ADA level 1; <54 level 2)","Alert: 15 g fast carbohydrate by mouth, recheck in 15 min, repeat · drowsy or cannot swallow: IM glucagon 1 mg (≥8 y or ≥25 kg) or 500 micrograms (<8 y or <25 kg), or IV 10% glucose, transfer · sulfonylurea → prolonged observation",2);
   if(female&&age>=12&&age<=55&&st.preg!=="Post-menopausal"&&has(/abdominal|abdo|pelvic|lower abd|tummy|vaginal bleed|spotting|syncop|faint|collaps|dizz|vomit|shoulder tip|amenorr|missed period/)) add("Ectopic pregnancy","Woman 12–55 with abdominal pain, vomiting, dizziness, collapse or vaginal bleeding","Ask LMP · urine or serum β-hCG before any drug or imaging · positive or untestable with pain/instability → TRANSFER",(hr>100||sbp<100)?2:3);
   if(preg&&(sbp>=140||num("dbp")>=90||has(/headache|visual|epigastr|ruq|swelling|oedema|edema|seiz|fit/))) add("Pre-eclampsia / eclampsia","Pregnant + raised BP or compatible symptom","BP repeat · urine protein · CBC, LFT, creatinine · obstetric referral",2);
   if(febrile&&(has(/headache|head ache|photophob|neck stiff|stiff neck|meningism|non.?blanch|petechi|purpur|confus|drows/)||gcs<15)) add("Meningitis / encephalitis / meningococcal disease","Fever + headache, photophobia, neck stiffness, rash or altered consciousness","Neck, skin (glass test), GCS, glucose · no clinic test excludes meningitis → TRANSFER · never delay transfer for antibiotics · absent neck stiffness, normal CBC or CRP do not exclude",2);
-  else if(has(/headache|head ache/)&&(has(/sudden|thunderclap|worst|explosive|neck stiff|photophob|vomit|confus|weak|numb|slurr|diplopia|visual|seiz|jaw claudic|scalp tender/)||age>=50||anticoag||preg||gcs<15)) add("Dangerous headache — SAH, stroke/ICH, GCA, raised ICP, CVST, angle-closure glaucoma","Headache with red-flag feature, age ≥50, anticoagulant or pregnancy","Full neuro exam + fundoscopy · GCS · eyes · ESR/CRP if ≥50 · urgent CT head per indication (transfer if not available)",2);
+  else if(has(/headache|head ache/)&&(has(/sudden|thunderclap|worst|explosive|neck stiff|photophob|vomit|confus|weak|numb|slurr|diplopia|visual|seiz|jaw claudic|scalp tender/)||age>=50||anticoag||preg||gcs<15)) add("Dangerous headache — SAH, stroke/ICH, GCA, raised ICP, CVST, angle-closure glaucoma","Headache with red-flag feature, age ≥50, anticoagulant or pregnancy","Full neuro exam + fundoscopy · GCS · eyes · ESR/CRP if ≥50 · urgent CT head per indication (transfer if not available)",(has(/sudden|thunderclap|worst|explosive|neck stiff|photophob|vomit|confus|weak|numb|slurr|diplopia|visual|seiz|jaw claudic|scalp tender/)||preg||anticoag||gcs<15||!has(/for years|chronic|long.?standing|similar to (before|previous|usual)|same as (before|usual|previous)|usual (headache|migraine)|known migraine|recurrent|on and off/))?2:3);
   if(has(/slurr|dysarthr|facial (droop|weak)|hemipar|one.?sided weak|aphasia|numbness|vision loss|ataxia|vertigo/)) add("Stroke / TIA","Focal neurological symptom","Time last known well · glucose · BE-FAST · urgent CT head / stroke pathway → transfer",2);
   if((anticoag||age>=65)&&has(/head (injur|trauma)|hit (his|her) head|fall|fell/)) add("Intracranial haemorrhage after head injury","Fall/head injury"+(anticoag?" on anticoagulant/antiplatelet":" age ≥65"),"CT head per NICE/Canadian CT Head rule · GCS trend · INR if on warfarin",2);
   if(age>=50&&has(/back pain|flank|abdominal pain|loin|syncop|collaps/)) add("Ruptured / leaking AAA, aortic dissection","Age ≥50 with back, flank or abdominal pain or collapse","BP both arms · pulses · bedside aortic US · equal arm pulses do not exclude dissection · first 'renal colic' at ≥50 = AAA until proven otherwise",2);
   if(age>=60&&has(/abdominal pain|stomach pain|epigastr/)) add("Elderly abdominal pain — mesenteric ischaemia, perforation, obstruction, AAA, ACS","Age ≥60 with abdominal pain","ECG · lactate · erect CXR · amylase/lipase · low threshold for CT; pain out of proportion → mesenteric ischaemia",3);
-  if(has(/back pain/)&&has(/retention|incontin|saddle|perineal|bilateral (leg|sciatica)|weak legs|fever|weight loss|cancer|ivdu|trauma/)) add("Cauda equina / spinal infection / malignancy","Back pain with red-flag feature","Saddle sensation · bladder scan / PVR · PR tone · neuro exam · urgent MRI → transfer",2);
+  if(has(/back pain/)&&has(/retention|incontin|saddle|perineal|cannot (pass|void) urine|can.?t (pass|void) urine|unable to (pass|void)|numb\w* (between|around)|bladder|bowel|bilateral (leg|sciatica)|weak legs|fever|weight loss|cancer|ivdu|trauma/)) add("Cauda equina / spinal infection / malignancy","Back pain with red-flag feature","Saddle sensation · bladder scan / PVR · PR tone · neuro exam · urgent MRI → transfer",2);
   const sirs=[temp>=38||temp<36,hr>90,rr>=22,sbp<=100,gcs<15].filter(Boolean).length;
   if(febrile&&(rr>=22||sbp<=100||gcs<15||has(/confus/)||sirs>=2)) add("Sepsis","Infection + RR ≥22, SBP ≤100 or confusion (or ≥2 abnormal signs)","Lactate · blood cultures before antibiotics · source search · Sepsis Six within 1 hour · clinic → TRANSFER",2);
   if(has(/sore throat|odynophag|tonsil/)&&has(/drool|stridor|trismus|muffled|hot potato|cannot swallow|can't swallow|neck swell|unilateral/)) add("Epiglottitis, peritonsillar or deep neck abscess","Sore throat with airway or abscess feature","Do not examine throat aggressively if epiglottitis suspected · airway first · ENT → transfer",2);
@@ -1409,6 +1509,11 @@ function protocolChecks(st){
   if(has(/anaphyla|lip swell|tongue swell|throat tight|wheez.*rash|urticaria.*(breath|wheez|faint)/)) add("Anaphylaxis","Allergic features with airway, breathing or circulation involvement","Adrenaline 1 mg/mL IM anterolateral thigh — adult and >12 y 0.5 mL (500 mcg); 6–12 y 0.3 mL; 6 m–6 y 0.15 mL; <6 m 0.1–0.15 mL · VERIFIED (Resuscitation Council UK) · repeat after 5 min · lie flat",(sbp<90||spo2<92)?1:2);
   if(age!==null&&age<0.25&&febrile) add("Febrile infant < 3 months","Serious bacterial infection risk","Full septic screen per NICE NG143 · senior review → transfer",2);
   if(has(/tired|fatigue|dizz|unwell|weak|malaise|off legs|lethargic|letharg/)) add("Vague complaint — 6-zone sweep","Tired, dizzy, unwell or weak","Chest (ECG, pulse/BP both arms) · Head (neck, skin, GCS, eyes) · Belly (abdomen, groin, β-hCG) · Limb/back (pulses, skin, saddle) · Sepsis · Sugar & drugs (glucose, ketones, drug review)",null);
+  if(has(/overdos|took \d+ (tablet|pill|capsule)|\d+ (tablets|pills|capsules) (of|at once)|swallowed (a |the |some )?(tablet|pill|bleach|battery|poison|pesticide|chemical)|poison|pesticide|organophosph|intentional ingest|self.?harm|suicid|ingestion/)) add("Overdose / poisoning / self-harm","Ingestion or self-harm documented","ABC, glucose, ECG · identify drug, dose, time and intent · paracetamol or salicylate level (paracetamol ≥4 h after ingestion; N-acetylcysteine if time unknown or staggered) · call the poison centre · stay with the patient, assess suicide risk · TRANSFER",2);
+  if(has(/(loss|lost|losing) (of )?(his |her |the )?(vision|sight)|vision loss|visual loss|sudden(ly)? (blind|blurr)|\bhalos?\b|curtain|shadow over|flashes? of light/)) add("Eye emergency — retinal artery occlusion / stroke, retinal detachment, acute angle-closure, GCA","Sudden visual loss, halos, curtain or flashes","Visual acuity · pupils (RAPD) · red painful eye + halos + vomiting = angle-closure · painless sudden loss = stroke / retinal artery occlusion pathway, same hour · age ≥50: ESR/CRP, jaw claudication, scalp tenderness (GCA) · ophthalmology / TRANSFER",2);
+  if(has(/stabbed|stab wound|knife|gunshot|\bgsw\b|penetrating|road traffic|\brtas?\b|\brtc\b|car (accident|crash)|motor ?(bike|cycle) (accident|crash)|(fell|fall|jump(ed)?) (from|off) (a |the )?(height|roof|ladder|balcony|building|\d+ ?(m|meter|metre|floor|stor))|crush injury|crushed|high.?speed|ejected|pedestrian (hit|struck)|hit by (a )?(car|truck|vehicle)/)) add("Major trauma","Penetrating injury or high-energy mechanism","ATLS: airway with C-spine control · breathing (tension pneumothorax, open chest wound) · circulation (stop bleeding, 2 large-bore IV) · disability · expose · eFAST, chest and pelvis X-ray · tranexamic acid within 3 h if significant bleeding · TRANSFER to a trauma centre",2);
+  if(has(/\bburns?\b|\bburnt\b|\bburned\b|scald|house fire|smoke inhalation|singed|soot/)) add("Burns / inhalation injury","Burn documented","Airway first: hoarse voice, singed nasal hair, soot or facial burns = call for early intubation · 100% oxygen if smoke exposure · cool with running water for 20 min if recent · estimate %TBSA (palm with fingers ≈ 1%) · IV fluids per local burns formula if > 15% TBSA · analgesia · burns centre transfer",has(/singed|soot|hoarse|stridor|inhal|face|facial|airway|closed space|house fire|neck|genital|circumferential|electrical|chemical/)?2:3);
+  if(has(/seiz|convuls|had a fit|having a fit|\bfits\b|\bfitting\b|post.?ictal|epilep/)) add("Seizure — hypoglycaemia, meningitis/encephalitis, eclampsia, intracranial lesion, withdrawal, first fit","Seizure documented","ABC · glucose now · temperature · GCS · BP and urine protein if pregnant · lorazepam or midazolam if fitting > 5 min · first seizure or abnormal exam → CT head and transfer",(gcs<15||(st.acvpu&&st.acvpu!=="Alert"))?2:3);
   if(spo2<92||sbp<90||gcs<=8||rr>=30||hr>=140||st.acvpu==="Pain"||st.acvpu==="Unresponsive") add("Physiological instability","Critical vital sign or reduced consciousness","ABCDE resuscitation now · oxygen · IV access · senior/ICU help · monitor",1);
   return out;
 }
@@ -1615,7 +1720,7 @@ function renderAnswer(text){
   if(m){const body=m[1].trim();const c=body.match(/CTAS\s*([1-5])/i);if(c)modelCtas=+c[1];
     triReason=body.replace(/^.*CTAS\s*[1-5][^\n]*?(\)|\|)\s*/i,"").replace(/NEWS2[^\n]*/i,"").replace(/\n+/g," ").replace(/^[\s—–\-:|]+/,"").trim().slice(0,220);
     rest=text.replace(m[0],"\n");}
-  return protoHTML()+md(rest);
+  setTimeout(paintBan,0);return protoHTML()+md(rest);
 }
 
 /* ---------- Claude calls ---------- */
@@ -1690,9 +1795,9 @@ setTimeout(()=>document.querySelectorAll("textarea").forEach(autoGrow),300);
 let imgText="",imgCtl=null,imgMax=5;
 const imgList=[];
 function drawThumbs(){const t=$("imgThumbs");t.innerHTML="";imgList.forEach((f,k)=>{const fig=document.createElement("figure");const im=document.createElement("img");im.alt="Image "+(k+1);im.src=URL.createObjectURL(f);im.onload=()=>URL.revokeObjectURL(im.src);const x=document.createElement("button");x.type="button";x.textContent="✕";x.setAttribute("aria-label","Remove image "+(k+1));x.onclick=()=>{imgList.splice(k,1);drawThumbs()};fig.append(im,x);t.appendChild(fig)})}
-function addImgs(list,src){let n=0;for(const f of list){if(!f||!/^image\//.test(f.type))continue;if(imgList.length>=imgMax){toast("Up to "+imgMax+" images at a time.");break}imgList.push(f);n++}
-  drawThumbs();if(n){$("imgHint").hidden=true;toast(n+" image"+(n>1?"s":"")+" added")}else if(src==="paste")toast("No image in the clipboard. Copy the photo first.")}
-["imgIn","imgCam"].forEach(id=>$(id).addEventListener("change",e=>{addImgs(e.target.files,"pick");e.target.value=""}));
+function addImgs(list,src){let n=0,bad=0,tot=0;for(const f of list){tot++;if(!f)continue;if(!/^image\//.test(f.type)&&!(src==="pick"&&(!f.type||/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(f.name||"")))){bad++;continue}if(imgList.length>=imgMax){toast("Up to "+imgMax+" images at a time.");break}imgList.push(f);n++}
+  drawThumbs();if(n){$("imgHint").hidden=true;toast(n+" image"+(n>1?"s":"")+" added")}else if(src==="paste")toast("No image in the clipboard. Copy the photo first.");else if(tot)toast("Could not use that file. Use a JPG or PNG photo.")}
+["imgIn","imgCam"].forEach(id=>["change","input"].forEach(ev=>$(id).addEventListener(ev,e=>{if(!e.target.files||!e.target.files.length)return;addImgs(e.target.files,"pick");e.target.value=""})));
 /* if the app view cannot open the picker, say so and offer paste */
 ["lblGal","lblCam"].forEach(id=>$(id).addEventListener("click",()=>{let left=false;const off=()=>{left=true};window.addEventListener("blur",off,{once:true});document.addEventListener("visibilitychange",off,{once:true});
   setTimeout(()=>{window.removeEventListener("blur",off);if(!left){const h=$("imgHint");h.hidden=false;h.textContent="The photo picker did not open in this app view. Copy the photo in your gallery, then long-press the dashed box and tap Paste — or open this page in Chrome."}},1800)}));
@@ -1719,6 +1824,15 @@ BONE / JOINT X-RAY: views available, alignment, every cortex, joint spaces, soft
 LAB REPORT: every value exactly as printed with units and reference range; flag abnormal and critical; derived values (corrected calcium, anion gap, eGFR) only from printed numbers.
 
 Rules: quote numbers exactly as printed. If image quality limits a judgement, say exactly what is limited, still give your best consultant reading with a confidence level, and list any possible critical finding as "Possible — confirm with …". Call a study normal only after every protocol item is checked.`;
+const READ_EXTRA=`
+ADDITIONAL TRAPS AND CHECKLISTS (apply on top of the protocol above):
+CHEST X-RAY traps: tension pneumothorax (mediastinal shift, flattened or depressed hemidiaphragm: this is a clinical emergency, do not wait for more imaging); small apical or basal pneumothorax and the supine deep sulcus sign; pneumomediastinum and pneumoperitoneum (crescent under the diaphragm, Rigler sign); mediastinal widening (over 8 cm on a PA film), loss of the aortic knuckle, apical cap, tracheal deviation, left main bronchus depression; retrocardiac and silhouette signs (right middle lobe, lingula, lower lobes); hilar enlargement; small effusion (blunted costophrenic angle; a supine film shows only haze); pulmonary oedema (Kerley B lines, bat-wing, upper-lobe diversion, effusions); miliary pattern; hidden rib fractures and flail segment; vertebral compression and widened paraspinal line; foreign body; endotracheal tube in the right main bronchus.
+CT BRAIN extras: early infarct signs (hypodensity, loss of the insular ribbon, obscured lentiform nucleus, ASPECTS regions), hyperdense basilar artery, dense MCA dot, venous sinus thrombosis (dense sinus), small sulcal subarachnoid blood, cerebellar haemorrhage (posterior fossa), herniation (uncal, tonsillar, subfalcine), pneumocephalus, skull fracture on bone window.
+CT ABDOMEN / PELVIS and CT CHEST: free air and free fluid; bowel (small bowel over 3 cm, transition point, closed loop, wall thickening, pneumatosis, portal venous gas); appendix (over 6 mm, fat stranding, appendicolith); diverticulitis; AAA (over 3 cm, rupture, retroperitoneal haematoma, crescent sign); solid organ injury; pancreatitis; gallstones and cholecystitis; hydronephrosis and stones; ovarian torsion or ectopic (pelvic free fluid); mesenteric ischaemia; hernias. Chest CT: pulmonary embolism (filling defect), aortic dissection (flap), pneumothorax, consolidation, effusions, nodules.
+ULTRASOUND / POCUS: FAST views (right upper quadrant, left upper quadrant, pelvis, pericardium) for free fluid; pericardial effusion and tamponade signs; RV dilation; gross LV function; IVC; lung (sliding, B-lines, consolidation, effusion); aorta; leg vein compression for DVT; gallbladder; hydronephrosis. A still photo cannot show motion: say so.
+PAEDIATRIC LIMBS (children are not small adults; compare with the normal appearance for the age): physes (growth plates) are lucent lines, not fractures; ossification centres appear in a fixed order and can mimic fragments (elbow: capitellum about 1 year, radial head 3, medial epicondyle 5, trochlea 7, olecranon 9, lateral epicondyle 11). Check every physis for widening, a step or a metaphyseal fragment (Salter-Harris I to V: straight across, above, lower, through, crush); a normal film with focal tenderness over a physis is presumed Salter-Harris I until proven otherwise. Look for buckle (torus) fractures: a subtle cortical bulge or step at the metaphysis, best seen on the lateral view; also greenstick fractures and plastic bowing. Elbow: anterior humeral line, radiocapitellar line, posterior or sail-shaped anterior fat pad (occult supracondylar or radial head fracture). Hip: Klein line for slipped epiphysis, Shenton line. Non-accidental injury: metaphyseal corner or bucket-handle fractures, posterior rib fractures, fractures of different ages. If the age is not given, say so, because normal anatomy depends on it. A normal film does not override bony tenderness, swelling or refusal to use the limb: report the film honestly and state the presumed injury and immobilisation.
+Other paediatric: epiglottis, foreign body, intussusception, age-specific normal ranges.
+PHOTOS OF SCREENS OR FILMS: glare, moire, cropping, and unknown windowing or projection limit the read. Never call a study normal. Write "no acute abnormality seen on this photo; subtle findings cannot be excluded; confirm with the official report" and say what to repeat or confirm.`;
 const READ_FORMAT=`OUTPUT in English, bedside-first, these headings exactly:
 ### CRITICAL
 Only if any: one line each starting 🔴, with the action. Omit this section if none.
@@ -1733,25 +1847,28 @@ One line: image quality and what a photo cannot show.`;
 async function imgTiles(file,n){
   if(!n)return[];let bmp;
   try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){return[]}
-  const W=bmp.width,H=bmp.height;if(W*H<1.6e6){bmp.close&&bmp.close();return[]}
+  const W=bmp.width,H=bmp.height;if(W*H<2.5e5){bmp.close&&bmp.close();return[]}
   const ov=0.12,R=[];
   if(n>=4){const w=W/2,h=H/2;[[0,0,"top-left"],[0,1,"top-right"],[1,0,"bottom-left"],[1,1,"bottom-right"]].forEach(([r,c,name])=>{const x=Math.max(0,c*w-w*ov),y=Math.max(0,r*h-h*ov);R.push({x,y,w:Math.min(W-x,w*(1+2*ov)),h:Math.min(H-y,h*(1+2*ov)),name})})}
   else if(W>=H)R.push({x:0,y:0,w:W*0.56,h:H,name:"left half"},{x:W*0.44,y:0,w:W*0.56,h:H,name:"right half"});
   else R.push({x:0,y:0,w:W,h:H*0.56,name:"top half"},{x:0,y:H*0.44,w:W,h:H*0.56,name:"bottom half"});
   const out=[];
-  for(const t of R){const sc=Math.min(1,3200/Math.max(t.w,t.h));const c=document.createElement("canvas");c.width=Math.round(t.w*sc);c.height=Math.round(t.h*sc);
+  for(const t of R){const sc=Math.min(W*H<1.6e6?2:1,3200/Math.max(t.w,t.h));const c=document.createElement("canvas");c.width=Math.round(t.w*sc);c.height=Math.round(t.h*sc);
     const g=c.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(bmp,t.x,t.y,t.w,t.h,0,0,c.width,c.height);
     const b=await new Promise(r=>c.toBlob(r,"image/jpeg",0.93));if(b)out.push({blob:b,name:t.name})}
   bmp.close&&bmp.close();return out;
 }
+async function normImg(f){try{const b=await createImageBitmap(f,{imageOrientation:"from-image"});const sc=Math.min(1,3200/Math.max(b.width,b.height));const c=document.createElement("canvas");c.width=Math.round(b.width*sc);c.height=Math.round(b.height*sc);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality="high";g.drawImage(b,0,0,c.width,c.height);b.close&&b.close();const o=await new Promise(r=>c.toBlob(r,"image/jpeg",0.95));return o||f}catch(e){return f}}
 async function prepImages(files){
+  const norm=await Promise.all(files.map(normImg));
   const n=files.length,per=Math.floor((imgMax-n)/n),k=per>=4?4:per>=2?2:0;const blobs=[],legend=[];
-  for(let i=0;i<n;i++){blobs.push(files[i]);legend.push("Image "+blobs.length+": upload "+(i+1)+", full view.");
+  for(let i=0;i<n;i++){blobs.push(norm[i]);legend.push("Image "+blobs.length+": upload "+(i+1)+", full view.");
     const t=await imgTiles(files[i],k);t.forEach(x=>{blobs.push(x.blob);legend.push("Image "+blobs.length+": magnified "+x.name+" of upload "+(i+1)+" (overlapping section, for fine detail).")})}
   return{blobs,legend:legend.join("\n")};
 }
 let readTier=null;
 async function imgTier(sample){if(readTier)return readTier;try{const l=await sample.limits();const t=l&&l.modelTiers;readTier=(!t||(Array.isArray(t)?t.includes("complex"):t.complex))?"complex":"default"}catch(e){readTier="complex"}return readTier}
+let imgExtra="",imgRe=false;
 $("btnImg").onclick=async()=>{
   const files=imgList.slice();if(!files.length){toast("Add one or more photos first.");return}
   if(files.length>imgMax){toast("Up to "+imgMax+" images at a time.");return}
@@ -1763,42 +1880,87 @@ $("btnImg").onclick=async()=>{
   const st=readForm();
   let P;try{P=await prepImages(files)}catch(e){P={blobs:files,legend:files.map((f,i)=>"Image "+(i+1)+": upload "+(i+1)+", full view.").join("\n")}}
   const tier=await imgTier(sample);
-  const opts={images:P.blobs,modelTier:tier,effort:"high",cache:false,signal:imgCtl.signal};
-  let latest="",raf=0,first="",chk=null,chkDone=false;
-  const chkBox=()=>{if(!chkDone)return'<div class="thinking" style="margin-bottom:6px"><span class="pulse"></span>Safety double-check running alongside…</div>';
-    if(!chk)return'<p class="note">Safety double-check unavailable — read the report carefully.</p>';
-    const L=(chk.critical||[]).filter(c=>c&&c.finding);const txt=(first||latest).toLowerCase();
-    const seen=c=>String(c.finding).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>4).some(w=>txt.includes(w));
-    if(!L.length)return'<p style="color:var(--ok);font-weight:600;margin:0 0 6px">✅ Independent double-check: no critical finding</p>';
-    return'<div class="card" style="border-color:var(--danger);margin-bottom:8px"><h3 style="color:var(--danger)">Independent double-check</h3><ul>'+L.map(c=>'<li class="must">🔴 '+esc(c.finding)+(c.confidence==="possible"?" (possible)":"")+(c.action?" → "+esc(c.action):"")+(seen(c)?"":" <b>➕ missed by the first read</b>")+"</li>").join("")+"</ul></div>"};
-  const paint=()=>{out.innerHTML=chkBox()+md(first||latest)+(first&&chkDone?'<p class="note">Consultant read + independent double-check'+(tier==="complex"?" on the most capable model":"")+" · "+P.blobs.length+" image views. Confirm against the official report.</p>":"")};
+  const base={images:P.blobs,modelTier:tier,cache:false,signal:imgCtl.signal};
+  const A=x=>Array.isArray(x)?x:[];
+  const extra=imgRe?imgExtra:"";imgRe=false;if(!extra)imgExtra="";
+  const RD=[];let fin=null,lastErr=null,nDone=0,verified=false;
+  const NRD=2;
+  const sec=(t,h)=>h?'<div style="margin-top:10px;font-weight:700">'+t+"</div>"+h:"";
+  const ul=a=>a.length?'<ul style="margin:2px 0 0 18px;padding:0">'+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"";
+  const finalFrom=()=>{
+    const cr=[];RD.forEach(r=>A(r.critical).forEach(c=>{if(c&&c.finding&&!cr.some(x=>x.toLowerCase()===String(c.finding).toLowerCase()))cr.push(String(c.finding))}));
+    const r0=RD[0]||{};
+    return{status:cr.length?"possible":"none",critical:cr,do_now:A(r0.critical).filter(c=>c&&c.action).map(c=>({action:String(c.action),dose:""})),transfer:cr.length?"consider":"no",findings:A(r0.findings).slice(0,6),impression:r0.impression&&r0.impression.main||"",not_excluded:["Final check unavailable: treat the list above as unconfirmed"],disputed:"",quality_limit:""};
+  };
+  const paint=()=>{
+    let h="";
+    if(fin){
+      const red=fin.status==="critical"||fin.status==="possible";
+      h+='<div style="border:3px solid '+(red?"#c62828":"#888")+';border-radius:12px;padding:10px 12px">'
+        +'<div style="font-weight:800;font-size:1.2em;color:'+(red?"#c62828":"#888")+'">'+(fin.status==="critical"?"CRITICAL":fin.status==="possible"?"POSSIBLE CRITICAL":"NO ACUTE FINDING SEEN ON THIS IMAGE")+"</div>"
+        +A(fin.critical).map(x=>'<div style="font-weight:700;color:#c62828;margin-top:2px">'+esc(x)+"</div>").join("")
+        +(fin.transfer==="yes"?'<div style="font-weight:800;color:#c62828;margin-top:6px">TRANSFER NOW</div>':fin.transfer==="consider"?'<div style="font-weight:700;margin-top:6px">Consider transfer</div>':"")
+        +(A(fin.do_now).length?'<div style="margin-top:8px;font-weight:800">DO NOW</div><ol style="margin:2px 0 0 20px;padding:0">'+A(fin.do_now).map(a=>'<li style="margin:2px 0"><b>'+esc(a.action||"")+(a.dose?" · "+esc(a.dose):"")+"</b>"+(a.urgency&&!/^now$/i.test(a.urgency)?" ("+esc(a.urgency)+")":"")+"</li>").join("")+"</ol>":"")
+        +"</div>";
+      h+=sec("Findings",ul(A(fin.findings)));
+      h+=sec("Impression",fin.impression?"<div>"+esc(fin.impression)+"</div>":"");
+      h+=sec("Also consider",ul(A(fin.not_excluded)));
+      if(fin.disputed)h+='<div style="margin-top:10px;font-weight:700;color:#c62828">Unresolved: '+esc(fin.disputed)+"</div>";
+      if(A(fin.ask).length)h+='<div style="margin-top:12px;border-top:1px solid #8884;padding-top:8px"><div style="font-weight:700">Would change the reading:</div>'+ul(A(fin.ask))+'<textarea id="imgMore" rows="2" style="width:100%;margin-top:6px" placeholder="Type or say the answers"></textarea><div class="row" style="margin-top:6px">'+(dict?'<button class="b" id="imgMic">🎙</button>':"")+'<button class="b pri" id="imgRe">Re-read with this</button></div></div>';
+      if(fin.quality_limit)h+='<div class="note" style="margin-top:8px">'+esc(fin.quality_limit)+"</div>";
+      h+='<p class="note">Checked '+(RD.length+1)+" times in the background"+(verified?"":" (last check unavailable)")+". Confirm against the official report.</p>";
+    }else{
+      const cr=[];RD.forEach(r=>A(r.critical).forEach(c=>{if(c&&c.finding&&cr.indexOf(c.finding)<0)cr.push(c.finding)}));
+      if(cr.length)h+='<div style="border:3px solid #c62828;border-radius:12px;padding:8px 12px;margin-bottom:6px"><b style="color:#c62828">POSSIBLE CRITICAL (provisional)</b>'+cr.map(x=>"<div><b>"+esc(x)+"</b></div>").join("")+"</div>";
+      h+='<div class="thinking"><span class="pulse"></span>'+(nDone>=NRD?"Final cross-check…":"Checking from several angles ("+nDone+"/"+NRD+")…")+"</div>";
+    }
+    out.innerHTML=h;
+    const rb=$("imgRe");if(rb){rb.onclick=()=>{const v=$("imgMore").value.trim();if(!v){toast("Add the details first.");return}imgExtra=v;imgRe=true;$("btnImg").click()};const mb=$("imgMic");if(mb)mb.onclick=()=>{if(!dict)return;if(dictOn){dict.stop().catch(()=>{});return}dictT=$("imgMore");dictBase=$("imgMore").value.trim();dict.start().catch(()=>toast("Dictation could not start. Use the keyboard microphone."))}}
+  };
   try{
-    step("Reading…");
-    const p1=`You are a consultant ${/ecg|ekg|rhythm|strip/i.test(label)?"cardiologist":"radiologist / cardiologist / clinical pathologist (whichever fits the study)"} reporting this study for a doctor in the emergency department. Read the image(s) systematically FIRST, as if blind to the story; use the case only for "What it means for this patient". Put critical findings first so they appear immediately.
-Study label from the clinician: ${label}
-IMAGES:
-${P.legend}
-The full views show layout; the magnified sections show fine detail — read ST segments, intervals, small lesions and fractures on the magnified sections.
-
-${READ_PROTOCOL}
-
-CASE (use only after the read):
-${caseText(st)}
-
-${READ_FORMAT}`;
-    const p2=`Independent safety double-check by a second senior consultant (cardiologist for ECGs, radiologist for imaging, clinical pathologist for lab reports). Read the image(s) yourself and list ONLY critical or time-sensitive findings that are present or possible — e.g. STEMI or occlusion-MI patterns (check all 12 leads; posterior, de Winter, Wellens, aVR with diffuse ST depression, Sgarbossa), VT, complete heart block, hyperkalaemia, long QTc >500, Brugada, WPW with AF; pneumothorax, free air, widened mediastinum, misplaced tube; intracranial bleed, midline shift; unstable fracture; critical lab values. Nothing else.
-Study label: ${label}. Patient: ${st.age||"?"} y, ${st.sex||"?"}.
-IMAGES:
-${P.legend}
-Return ONLY JSON: {"study":"what this is","critical":[{"finding":"≤10 words","confidence":"definite|possible","action":"≤8 words"}]}. Empty list if none.`;
-    const r2p=sample.json(p2,Object.assign({},opts,{effort:"high"})).then(j=>{chk=j},()=>{chk=null}).finally(()=>{chkDone=true;if(first||latest)paint()});
-    const r1=await sample(p1,Object.assign({},opts,{effort:"medium",onText:({text})=>{latest=text;if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})}}));
-    cancelAnimationFrame(raf);first=r1.text;imgText=first;paint();$("btnImgAdd").hidden=false;
-    await r2p;paint();
-    if(chk&&chk.critical&&chk.critical.length){const extra=chk.critical.map(c=>"🔴 "+c.finding+(c.confidence==="possible"?" (possible)":"")+(c.action?" → "+c.action:"")).join("\n");imgText="### CRITICAL\n"+extra+"\n\n"+imgText}
-  }catch(e){cancelAnimationFrame(raf);
-    if(latest&&!first){first=latest;imgText=latest;paint();$("btnImgAdd").hidden=false}else if(!first)out.innerHTML=e.text?md(e.text):"";
-    if(e.code!=="cancelled"){$("imgStatus").className="status err";$("imgStatus").textContent=e.code==="image_rejected"?"That photo couldn't be read. Try a clearer JPG or PNG.":errText(e)}}
+    paint();
+    const SCHEMA=`Return ONLY JSON: {"study":"what this is (projection / leads)","quality":"image quality limits","critical":[{"finding":"<=12 words","confidence":"definite|possible","action":"<=12 words, imperative"}],"findings":["<=14 words each, abnormal first; ECG: rate, rhythm, axis, PR, QRS, QTc, ST/T by lead"],"impression":{"main":"most likely interpretation"},"checked":"must-not-miss items checked as present or absent, and what could not be judged"}
+Rules: critical = anything time-sensitive that is present OR possible. Never leave a possible critical finding out. If the patient could be a child, say so and apply the paediatric rules. Search for what is wrong; do not look for reasons to call it normal. Go region by region (for a limb: every bone, every cortex line by line, every joint, every physis and metaphysis, the soft tissues; for a chest film: the full checklist) and record in "checked" what you looked at. Anything with roughly a 30 percent or higher chance of being real goes in "critical" as possible, however subtle. Be decisive about the diagnosis and the action, but never drop a possible finding to sound decisive. If the clinical picture (pain, tenderness, swelling, deformity, mechanism) points to an injury, say what you think it is even if the image looks normal.`;
+    const who=/ecg|ekg|rhythm|strip/i.test(label)?"consultant cardiologist":"consultant radiologist (or cardiologist or pathologist, whichever fits the study)";
+    const head=`STUDY LABEL from the clinician: ${label}\nIMAGES:\n${P.legend}\nThe full views show layout; the magnified sections show fine detail. Inspect every region of every image, edges and corners included.\n\n${READ_PROTOCOL}${READ_EXTRA}\n\n`;
+    const cs=`CASE:\n${caseText(st)}\n\n`+(extra?"CLINICIAN'S ADDITIONAL INFORMATION (treat as reliable): "+extra+"\n\n":"");
+    const P_=[
+     `READ A (image alone). You are a ${who}. You have NO clinical history on purpose. Report only what is visible, following the protocol systematically.\n\n${head}${SCHEMA}`,
+     `READ B (image alone). You are a ${who}. No history. Work backwards: take the must-not-miss list for this study type and, item by item, look specifically for each one and record present or absent in "checked".\n\n${head}${SCHEMA}`,
+     `READ C (image with the case). You are a ${who}. First read the image on its own, then use the case: build the differential and for each leading and must-not-miss diagnosis look for the findings that confirm or refute it. Report important absent findings too. Do not let the story create findings, and do not let it hide any. Also act as the sceptical hunter: re-inspect every region at the magnified sections for subtle, small, peripheral and age-specific findings (for a child: physes, buckle or torus fractures, ossification centres versus fragments, fat pad signs).\n\n${head}${cs}${SCHEMA}`,
+     `READ D (image with the case). You are a ${who}. Take the most likely diagnosis in this case and try to DISPROVE it from the image, then look for the best alternative explanation and for injuries or diseases the story does not mention.\n\n${head}${cs}${SCHEMA}`,
+     `READ E (sceptical hunter). You are a ${who} whose only job is to find what the other readers could miss: subtle, small, peripheral, low-contrast and age-specific findings (for a child: physes, buckle or torus fractures, ossification centres versus fragments, fat pad signs). Re-inspect every region at the magnified sections. List every abnormality, even if doubtful, with your confidence.\n\n${head}${cs}${SCHEMA}`];
+    await Promise.all([P_[0],P_[2]].map(p=>sample.json(p,Object.assign({},base,{effort:"high"})).then(j=>{if(j&&typeof j==="object"){if(j.impression&&typeof j.impression==="object")j.impression=j.impression.main||"";RD.push(j)}},e=>{lastErr=e}).finally(()=>{nDone++;paint()})));
+    if(!RD.length)throw (lastErr||{});
+    $("btnImgAdd").hidden=false;
+    const FS=`{"status":"critical|possible|none","critical":["<=12 words each"],"do_now":[{"action":"imperative, concrete","dose":"dose or empty","urgency":"NOW|10min|today"}],"transfer":"yes|consider|no","findings":["max 6, <=12 words"],"impression":"one line","not_excluded":["0 or 1 item, ONLY if it would change what is done in the next hour: the alternative plus the single test that settles it; otherwise empty list"],"disputed":"empty, or one line naming the unresolved disagreement and the fastest step to settle it","quality_limit":"empty, or one line","ask":["0 to 3 short questions to the doctor, ONLY about missing facts whose answer would change the interpretation or the management (for example age, mechanism, swelling, palpitations, risk factors). Empty list if nothing would change it. Never ask what the case already states."]}`;
+    const rules=`Rules:
+- Any critical or possible-critical finding raised by ANY read stays, unless you re-examine the image and it is clearly absent. When in doubt keep it.
+- A normal or doubtful image does not override clinical findings in the case (bony tenderness, swelling, refusal to use a limb, neurovascular signs): state the presumed injury and the action (for example a child with physeal tenderness and a normal film = presumed Salter-Harris I, splint, review).
+- do_now: at most 4, most urgent first, short, concrete. Give a dose ONLY for universal adult emergency drugs when the case gives an adult (for example aspirin 300 mg chewed for suspected ACS with no contraindication stated). For any other drug or any child write "use the Dose calculator". If allergies or contraindications are not stated in the case, add "check allergies" to that action. Never invent them.
+- transfer: "yes" if the patient needs a higher level of care now.
+- Think like an experienced emergency consultant: commit to the most likely diagnosis and the action. No generic limitations and no lists of rare possibilities, but NEVER drop a possible finding or a clinically likely injury to sound decisive.
+- status "none" is allowed only when BOTH the image AND the clinical picture are reassuring. If the case suggests injury or disease (for example bony tenderness, swelling or deformity, chest pain, a worrying mechanism), status is at least "possible" even when the image looks normal, and do_now holds the clinical action (for example immobilise, analgesia, review, repeat or add views).
+- Keep every line short. No repetition between fields. Return ONLY the JSON.`;
+    const ad=`ADJUDICATE. Two independent readers reported on the same study. Merge them into ONE final answer for an emergency doctor. Re-examine the images yourself wherever the readers disagree, check every finding against the image, and check every action and dose against the case (age, weight, pregnancy, allergies, kidney function AS STATED).
+STUDY LABEL: ${label}\n${cs}READERS:\n${JSON.stringify(RD)}\n\n${rules}\nReturn ONLY this JSON: ${FS}`;
+    try{fin=await sample.json(ad,Object.assign({},base,{effort:"high"}))}catch(e){fin=null}
+    if(!fin||typeof fin!=="object")fin=finalFrom();
+    else{verified=true;
+      if(0)try{
+        const vf=`VERIFY. This is a draft final answer. Check it line by line against the images and the case, then return the corrected JSON. For each finding: is it really visible? For each critical item raised by the readers: is it still covered? For each do_now action and dose: is it right for this patient's age, weight, pregnancy, allergies and kidney function AS STATED, and standard? Remove anything unsupported, add anything missed, shorten wording.
+STUDY LABEL: ${label}\n${cs}READERS:\n${JSON.stringify(RD)}\n\nDRAFT:\n${JSON.stringify(fin)}\n\n${rules}\nReturn ONLY this JSON: ${FS}`;
+        const v=await sample.json(vf,Object.assign({},base,{effort:"high"}));
+        if(v&&typeof v==="object"&&v.status){fin=v;verified=true}
+      }catch(e){}
+    }
+    {const ctxt=(label+" "+extra+" "+caseText(st)).toLowerCase(),inj=/tender|swell|deform|fall |fell|trauma|injur|fractur|crepitus|unable to (move|use|bear)|refus/.test(ctxt),bone=/hand|wrist|finger|metacarp|radius|ulna|elbow|forearm|ankle|foot|toe|knee|tibia|fibula|femur|humer|clavicle|shoulder|hip|pelvis|bone|limb|arm|leg/.test((label+" "+RD.map(r=>r.study||"").join(" ")).toLowerCase());
+     if(inj&&bone&&fin.status==="none"){fin.status="possible";fin.critical=A(fin.critical).concat(["Clinical suspicion of fracture or bony injury despite no fracture seen"]);fin.do_now=A(fin.do_now).concat([{action:"Immobilise, give analgesia, arrange orthopaedic review; repeat or add views if symptoms persist",dose:"use the Dose calculator",urgency:"NOW"}])}}
+    paint();
+    imgText="### "+(fin.status==="none"?"NO ACUTE FINDING SEEN ON THIS IMAGE":fin.status==="critical"?"CRITICAL":"POSSIBLE CRITICAL")+"\n"+A(fin.critical).map(x=>"- "+x).join("\n")+(A(fin.do_now).length?"\n\n### DO NOW\n"+A(fin.do_now).map(a=>"- "+a.action+(a.dose?" ("+a.dose+")":"")).join("\n"):"")+"\n\n### KEY FINDINGS\n"+A(fin.findings).map(x=>"- "+x).join("\n")+"\n\n### IMPRESSION\n"+(fin.impression||"")+(A(fin.not_excluded).length?"\n\n### CANNOT EXCLUDE\n"+A(fin.not_excluded).map(x=>"- "+x).join("\n"):"");
+  }catch(e){
+    if(RD.length){fin=finalFrom();paint();$("btnImgAdd").hidden=false}else out.innerHTML="";
+    if(e&&e.code!=="cancelled"){$("imgStatus").className="status err";$("imgStatus").textContent=e.code==="image_rejected"?"That photo couldn't be read. Try a clearer JPG or PNG."+(e.message?" ["+String(e.message).slice(0,140)+"]":""):errText(e)}}
   finally{$("btnImg").disabled=false}
 };
 $("btnImgAdd").onclick=()=>{
@@ -1836,6 +1998,81 @@ ${raw}`,{modelTier:"default",cache:false});
 };
 $("btnCleanOk").onclick=()=>{const t=$("cleanTxt").value.trim();if(/⟦/.test(t)){toast("Resolve the ⟦ ⟧ items first, then tap again.");return}$("notes").value=t;$("cleanBox").hidden=true;saveDraft();toast("Cleaned notes in place. Original kept until you clear the patient.")};
 $("btnCleanNo").onclick=()=>{$("cleanBox").hidden=true};
+
+/* ---------- guided tour + fictional demo patient (for showing the app) ---------- */
+const TOUR=[
+ ["What this is","Tolba Triage is a clinical decision-support tool for emergency and primary care. It helps a doctor find the dangerous problem first and act safely. It supports clinical judgement. It never replaces it."],
+ ["1. Triage colour at the top","The bar at the top shows the urgency in one look. Red is CTAS 1 to 2, yellow is CTAS 3, green is CTAS 4 to 5. The colour is worked out by code from the vital signs (NEWS2) and safety rules. The AI can only raise the urgency, never lower it. Green appears only after the analysis, never from normal vitals alone."],
+ ["2. Red flags first","Press Red flags. The app lists the must-not-miss diagnoses, what to do now, and when to transfer. Rule-based triggers (chest pain, pulmonary embolism, ectopic, stroke, sepsis, DKA, trauma, overdose and more) run in code before the AI and cannot be switched off."],
+ ["3. ECG, X-ray and CT photos","A photo is read three times in the background and shown as one short card: critical findings first, then what to do now with doses. Always confirm against the official report. Subtle findings can be missed on a photo."],
+ ["4. Doses and drug names","Weight-based doses are calculated by code from a dose table, not guessed by the AI. Brand names for Egypt and Saudi Arabia can be searched, including Arabic names."],
+ ["5. Messages and records","One tap writes a short referral message to a colleague, with date and time. The app also makes a bilingual medicolegal note (English and Arabic) and keeps a logbook on the device."],
+ ["Safety and privacy","Patient names stay on this device. The case text is sent to an AI service for analysis, so do not type identifying details. Always check the result against your own judgement and local protocols."]
+];
+function openTour(){
+  if($("tourBox"))return;let i=0;
+  const o=document.createElement("div");o.id="tourBox";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Tour");
+  o.style.cssText="position:fixed;inset:0;z-index:10000;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px";
+  const c=document.createElement("div");c.style.cssText="background:var(--surface,#fff);color:var(--ink,#14212a);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px;box-shadow:0 10px 40px #0008";
+  o.appendChild(c);document.body.appendChild(o);
+  const close=()=>{o.remove();document.removeEventListener("keydown",key)};
+  const key=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",key);
+  o.addEventListener("click",e=>{if(e.target===o)close()});
+  const draw=()=>{
+    const t=TOUR[i],last=i===TOUR.length-1;
+    c.innerHTML='<div style="font-size:12px;color:var(--muted,#5b6a74);margin-bottom:6px">'+(i+1)+" / "+TOUR.length+'</div><h2 style="margin:0 0 10px;font-size:20px">'+esc(t[0])+'</h2><p style="margin:0 0 16px;font-size:16px;line-height:1.5">'+esc(t[1])+'</p><div class="row" style="gap:8px;flex-wrap:wrap"></div>';
+    const r=c.lastChild,mk=(txt,cls,fn)=>{const b=document.createElement("button");b.className="b"+(cls?" "+cls:"");b.type="button";b.textContent=txt;b.onclick=fn;r.appendChild(b);return b};
+    if(i>0)mk("Back","",()=>{i--;draw()});
+    if(!last)mk("Next","pri",()=>{i++;draw()});
+    else{mk("Load demo patient (fictional)","pri",()=>{loadDemo();close()});}
+    mk("Close","",close);
+  };
+  draw();
+}
+function loadDemo(){
+  const busyNow=["pname","age","hr","sbp","notes"].some(k=>$(k)&&$(k).value.trim());
+  if(busyNow&&!confirm("The demo patient will replace what is on the screen. Continue?"))return;
+  const set=(k,v)=>{const el=$(k);if(!el)return;el.value=v;el.dispatchEvent(new Event(el.tagName==="SELECT"?"change":"input",{bubbles:true}))};
+  set("pname","DEMO PATIENT (fictional, do not save)");set("age","75");set("sex","Female");set("setting","Emergency department");
+  set("hr","104");set("sbp","118");set("dbp","70");set("rr","22");set("spo2","94");set("temp","37.2");set("acvpu","Alert");setO2("air");
+  set("pmh","Colon cancer, laparoscopic surgery 1 month ago. Previous MI, stented twice.");
+  set("notes","Pleuritic chest pain, worse on deep inspiration, since this morning.");
+  try{paintBan();refreshTriage()}catch(e){}
+  window.scrollTo(0,0);toast("Demo patient loaded. Press Red flags.");
+}
+$("btnTour").onclick=openTour;
+
+/* ---------- message to a colleague: short, exact, one style ---------- */
+const MSG_STYLE=`Write ONE short message from an emergency doctor to a colleague, in exactly this style (example):
+"Dear colleagues,
+
+75-year-old lady with pleuritic chest pain, worse on deep inspiration.
+Colon cancer, laparoscopic surgery 1 month ago. Previous MI, stented twice.
+
+Main concern: PULMONARY EMBOLISM or ACS.
+
+Kindly do an urgent ECG, troponin, D-dimer and CTPA.
+
+Thank you,
+Moaaz Tolba"
+Rules: plain text only, no markdown, no bullet symbols, no emojis, about 40 to 90 words. Line 1: "Dear colleagues,". Then age, sex and the presenting complaint with its key character in one line. Then only the history that changes the risk (for example cancer, recent surgery with the time, stents or previous MI, anticoagulants, pregnancy, immunosuppression, a relevant allergy) as short sentences. Add one line of vital signs or findings ONLY if abnormal and important. Then "Main concern:" with the 1 to 3 diagnoses that must not be missed, in capitals, joined by "or". Then the request line as instructed below. End with "Thank you," and the signature "Moaaz Tolba". Use only facts in the case: never invent, never guess an age or sex, leave out what is not given. No drug doses unless the request itself is a drug. Medically exact wording, no filler, nothing that could confuse the reader. Do NOT write any date or time: the app adds it under the signature.`;
+$("btnMsg").onclick=async()=>{
+  if(!needCase())return;
+  const sample=await getSample();if(!sample){toast("Unavailable in this view.");return}
+  const b=$("btnMsg");b.disabled=true;b.textContent="Writing…";
+  try{
+    const ask={inv:'Request line: start with "Kindly do" and list the urgent tests or actions in order of priority.',adv:'Request line: "Kindly review and advise" plus the one specific question to answer.',acc:"Request line: ask the receiving doctor to accept the transfer, with the reason and what is needed during transport.",rad:'Request line: "Kindly do an urgent" plus the named study and the question to answer, and ask them to call with the result.'}[$("msgTo").value];
+    const ctx=lastFull||lastFlags||"";
+    const p=MSG_STYLE+"\n"+ask+"\n\nCASE:\n"+caseText()+(ctx?"\n\nAPP ASSESSMENT (use it for the main concern and the requests):\n"+ctx.slice(0,6000):"");
+    const r=await sample(p,{modelTier:"default",cache:false});
+    const d=new Date(),z=n=>String(n).padStart(2,"0"),M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const stamp="Sent: "+d.getDate()+" "+M[d.getMonth()]+" "+d.getFullYear()+", "+z(d.getHours())+":"+z(d.getMinutes());
+    $("msgTxt").value=String(r&&r.text||"").trim().replace(/\n*Sent:.*$/i,"")+"\n"+stamp;$("msgBox").hidden=false;autoGrow($("msgTxt"));
+  }catch(e){toast(typeof errText==="function"?errText(e):"Could not write the message.")}
+  finally{b.disabled=false;b.textContent="Message to colleague"}
+};
+$("btnMsgCopy").onclick=async()=>{const t=$("msgTxt").value;try{await navigator.clipboard.writeText(t)}catch(e){$("msgTxt").select();document.execCommand("copy")}toast("Message copied.")};
+$("btnMsgShare").onclick=()=>{const t=$("msgTxt").value;if(navigator.share)navigator.share({text:t}).catch(()=>{});else $("btnMsgCopy").click()};
 
 /* ---------- plan copy ---------- */
 function section(txt,name){const re=new RegExp("###\\s*"+name+"[^\\n]*\\n([\\s\\S]*?)(?=\\n###\\s|$)","i");const m=txt.match(re);return m?m[1].trim():""}
@@ -2137,7 +2374,7 @@ function clearPatient(){
   ["pname",...DRAFT].forEach(k=>{const el=$(k);if(el.tagName==="SELECT"){if(k!=="setting")el.selectedIndex=0}else el.value=""});
   Object.keys(VR).forEach(k=>$(k).className="");
   ["ckExplained","ckReturn","ckDama"].forEach(k=>$(k).checked=false);$("vitWnl").checked=true;
-  setO2("");$("scale2").checked=false;$("histNeg").checked=true;modelCtas=null;$("triageBox").innerHTML="";
+  setO2("");$("scale2").checked=false;$("histNeg").checked=true;modelCtas=null;$("triageBox").innerHTML="";paintBan();
   $("imgIn").value="";$("imgCam").value="";imgList.length=0;drawThumbs();$("imgNote").value="";$("imgOut").innerHTML="";$("btnImgAdd").hidden=true;imgText="";$("cleanBox").hidden=true;
   turns=[];protoList=[];lastFull="";lastFlags="";docData=null;$("out").innerHTML="";$("updBox").hidden=true;$("status").textContent="";$("docStatus").textContent="";
   LS.set("tt.draft",null);newEnc();togglePreg();syncPanels();try{DoseUI.reset()}catch(e){}window.scrollTo(0,0);
